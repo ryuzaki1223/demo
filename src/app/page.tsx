@@ -24,7 +24,6 @@ const BULLET_SPEED = 10;
 const ENEMY_BULLET_SPEED = 5;
 const PLAYER_SHOOT_DELAY = 200;
 const ENEMY_SHOOT_DELAY = 1500;
-const INITIAL_HEALTH = 100;
 const INITIAL_SPAWN_DELAY = 50;
 
 type GameState = 'menu' | 'playing' | 'gameOver';
@@ -36,7 +35,6 @@ export default function AstroDefenderPage() {
 
   // Game state
   const [score, setScore] = useState(0);
-  const [health, setHealth] = useState(INITIAL_HEALTH);
   const [playerPos, setPlayerPos] = useState({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
   const [enemies, setEnemies] = useState<GameObject[]>([]);
   const [bullets, setBullets] = useState<GameObject[]>([]);
@@ -56,7 +54,6 @@ export default function AstroDefenderPage() {
   
   const resetGame = useCallback(() => {
     setScore(0);
-    setHealth(INITIAL_HEALTH);
     setPlayerPos({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
     setEnemies([]);
     setBullets([]);
@@ -86,6 +83,7 @@ export default function AstroDefenderPage() {
   }, [toast]);
   
   const handleGameOver = useCallback(async () => {
+    setGameState('gameOver');
     if (!userId) {
        toast({
           variant: "destructive",
@@ -103,7 +101,7 @@ export default function AstroDefenderPage() {
       .catch(() =>  toast({ variant: "destructive", title: "Error", description: "Could not fetch high scores." }))
       .finally(() => setIsLoading(prev => ({ ...prev, scores: false })));
       
-    adjustDifficulty({ playerScore: score, playerHealth: health, enemySpawnDelay })
+    adjustDifficulty({ playerScore: score, enemySpawnDelay })
       .then(res => {
         setEnemySpawnDelay(res.adjustedEnemySpawnDelay);
         setDifficultyExplanation(res.explanation);
@@ -111,7 +109,7 @@ export default function AstroDefenderPage() {
       .catch(() => toast({ variant: "destructive", title: "Error", description: "AI difficulty tuner failed." }))
       .finally(() => setIsLoading(prev => ({ ...prev, ai: false })));
 
-  }, [userId, score, health, enemySpawnDelay, toast]);
+  }, [userId, score, enemySpawnDelay, toast]);
 
   const gameLoop = useCallback(() => {
     if (gameState !== 'playing') return;
@@ -168,33 +166,32 @@ export default function AstroDefenderPage() {
       return remainingEnemies;
     });
 
-    if (health > 0) {
-      const playerRect = { ...playerPos, width: PLAYER_WIDTH, height: PLAYER_HEIGHT };
-      
-      enemies.forEach(enemy => {
-        if (playerRect.x < enemy.x + enemy.width && playerRect.x + playerRect.width > enemy.x &&
-            playerRect.y < enemy.y + enemy.height && playerRect.y + playerRect.height > enemy.y) {
-          setHealth(h => Math.max(0, h - 30));
-          setEnemies(e => e.filter(en => en.id !== enemy.id));
-        }
-      });
+    const playerRect = { ...playerPos, width: PLAYER_WIDTH, height: PLAYER_HEIGHT };
+    
+    let isGameOver = false;
 
-      enemyBullets.forEach(bullet => {
-        if (playerRect.x < bullet.x + bullet.width && playerRect.x + playerRect.width > bullet.x &&
-            playerRect.y < bullet.y + bullet.height && playerRect.y + playerRect.height > bullet.y) {
-          setHealth(h => Math.max(0, h - 10));
-          setEnemyBullets(eb => eb.filter(b => b.id !== bullet.id));
-        }
-      });
-    }
+    enemies.forEach(enemy => {
+      if (playerRect.x < enemy.x + enemy.width && playerRect.x + playerRect.width > enemy.x &&
+          playerRect.y < enemy.y + enemy.height && playerRect.y + playerRect.height > enemy.y) {
+        isGameOver = true;
+        setEnemies(e => e.filter(en => en.id !== enemy.id));
+      }
+    });
 
-    if (health <= 0) {
-      setGameState('gameOver');
+    enemyBullets.forEach(bullet => {
+      if (playerRect.x < bullet.x + bullet.width && playerRect.x + playerRect.width > bullet.x &&
+          playerRect.y < bullet.y + bullet.height && playerRect.y + playerRect.height > bullet.y) {
+        isGameOver = true;
+        setEnemyBullets(eb => eb.filter(b => b.id !== bullet.id));
+      }
+    });
+   
+    if (isGameOver) {
       handleGameOver();
     }
 
     gameLoopRef.current = requestAnimationFrame(gameLoop);
-  }, [gameState, playerPos, bullets, enemies, enemyBullets, health, enemySpawnDelay, handleGameOver]);
+  }, [gameState, playerPos, bullets, enemies, enemyBullets, enemySpawnDelay, handleGameOver]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => { keysPressed.current[e.key] = true; };
@@ -241,7 +238,7 @@ export default function AstroDefenderPage() {
         <AnimatePresence>
         {gameState === 'playing' && (
           <motion.div initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}>
-            <GameUI score={score} health={health} initialHealth={INITIAL_HEALTH} />
+            <GameUI score={score} />
             <div style={{ position: 'absolute', left: playerPos.x, top: playerPos.y, width: PLAYER_WIDTH, height: PLAYER_HEIGHT }}>
               <PlayerIcon />
             </div>

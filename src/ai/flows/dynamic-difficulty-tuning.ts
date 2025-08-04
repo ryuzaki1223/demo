@@ -13,7 +13,6 @@ import {z} from 'genkit';
 
 const AdjustDifficultyInputSchema = z.object({
   playerScore: z.number().describe('The player score from the previous game session.'),
-  playerHealth: z.number().describe('The player health at the end of the previous game session.'),
   enemySpawnDelay: z.number().describe('The current delay between enemy spawns.'),
 });
 export type AdjustDifficultyInput = z.infer<typeof AdjustDifficultyInputSchema>;
@@ -37,12 +36,11 @@ const adjustDifficultyPrompt = ai.definePrompt({
 
   Here is the player's performance data:
   - Score: {{{playerScore}}}
-  - Health: {{{playerHealth}}}
   - Current Enemy Spawn Delay: {{{enemySpawnDelay}}}
 
   Consider these factors when adjusting the enemy spawn delay:
   - A high score indicates the game is too easy, so decrease the enemy spawn delay.
-  - Low health indicates the game is too hard, so increase the enemy spawn delay.
+  - A low score might mean the game is too hard, so you could slightly increase the enemy spawn delay.
 
   Explain the reasoning behind the adjustment in the 'explanation' field.
   Return the adjusted enemy spawn delay in the 'adjustedEnemySpawnDelay' field. If the game is already well-balanced, slightly vary the difficulty to keep the game fresh and the player engaged.
