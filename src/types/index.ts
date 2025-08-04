@@ -6,6 +6,12 @@ export interface GameObject {
   height: number;
 }
 
+export interface Enemy extends GameObject {
+    type: 'asteroid' | 'boss';
+    health?: number;
+    vx?: number;
+}
+
 export interface PowerUp extends GameObject {
   type: 'health' | 'shield';
 }

@@ -8,9 +8,10 @@ import GameUI from '@/components/game/GameUI';
 import GameOverScreen from '@/components/game/GameOverScreen';
 import { PlayerIcon } from '@/components/icons/PlayerIcon';
 import { EnemyIcon } from '@/components/icons/EnemyIcon';
+import { BossIcon } from '@/components/icons/BossIcon';
 import { HealthIcon } from '@/components/icons/HealthIcon';
 import { ShieldIcon } from '@/components/icons/ShieldIcon';
-import type { GameObject, PowerUp } from '@/types';
+import type { GameObject, PowerUp, Enemy } from '@/types';
 import { signIn, saveScore, getHighScores, HighScore } from '@/lib/firebase';
 import { adjustDifficulty } from '@/ai/flows/dynamic-difficulty-tuning';
 import { useToast } from '@/hooks/use-toast';
@@ -22,8 +23,10 @@ const GAME_WIDTH = 480;
 const GAME_HEIGHT = 640;
 const PLAYER_WIDTH = 50;
 const PLAYER_HEIGHT = 50;
-const ENEMY_WIDTH = 80;
-const ENEMY_HEIGHT = 80;
+const ENEMY_WIDTH = 120;
+const ENEMY_HEIGHT = 120;
+const BOSS_WIDTH = 150;
+const BOSS_HEIGHT = 150;
 const POWERUP_WIDTH = 30;
 const POWERUP_HEIGHT = 30;
 const PLAYER_SPEED = 7;
@@ -32,16 +35,18 @@ const ENEMY_BULLET_SPEED = 5;
 const POWERUP_SPEED = 3;
 const PLAYER_SHOOT_DELAY = 100;
 const ENEMY_SHOOT_DELAY = 1500;
+const BOSS_SHOOT_DELAY = 800;
 const POWERUP_SPAWN_DELAY = 10000;
 const MAX_PLAYER_HEALTH = 3;
+const BOSS_SPAWN_SCORE = 150;
 
 type GameState = 'menu' | 'playing' | 'gameOver';
 type Difficulty = 'easy' | 'medium' | 'hard';
 
 const difficultySettings = {
-  easy: { initialSpawnDelay: 120, minSpawnDelay: 70, maxSpawnDelay: 150 },
-  medium: { initialSpawnDelay: 100, minSpawnDelay: 50, maxSpawnDelay: 120 },
-  hard: { initialSpawnDelay: 80, minSpawnDelay: 30, maxSpawnDelay: 100 },
+  easy: { initialSpawnDelay: 120, minSpawnDelay: 70, maxSpawnDelay: 150, enemySpeed: 3 },
+  medium: { initialSpawnDelay: 100, minSpawnDelay: 50, maxSpawnDelay: 120, enemySpeed: 4 },
+  hard: { initialSpawnDelay: 80, minSpawnDelay: 30, maxSpawnDelay: 100, enemySpeed: 5 },
 };
 
 export default function AstroDefenderPage() {
@@ -51,19 +56,21 @@ export default function AstroDefenderPage() {
 
   // Game settings
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
-  const [continuousFire, setContinuousFire] = useState(true);
+  const [autoFire, setAutoFire] = useState(true);
 
   // Game state
   const [score, setScore] = useState(0);
   const [playerHealth, setPlayerHealth] = useState(MAX_PLAYER_HEALTH);
   const [playerHasShield, setPlayerHasShield] = useState(false);
   const [playerPos, setPlayerPos] = useState({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
-  const [enemies, setEnemies] = useState<GameObject[]>([]);
+  const [enemies, setEnemies] = useState<Enemy[]>([]);
   const [bullets, setBullets] = useState<GameObject[]>([]);
   const [enemyBullets, setEnemyBullets] = useState<GameObject[]>([]);
   const [powerUps, setPowerUps] = useState<PowerUp[]>([]);
   const [highScores, setHighScores] = useState<HighScore[]>([]);
   const [isLoading, setIsLoading] = useState({ scores: false, ai: false });
+  const [boss, setBoss] = useState<Enemy | null>(null);
+  const nextBossScore = useRef(BOSS_SPAWN_SCORE);
   
   // AI Difficulty state
   const [enemySpawnDelay, setEnemySpawnDelay] = useState(difficultySettings.medium.initialSpawnDelay);
@@ -73,6 +80,7 @@ export default function AstroDefenderPage() {
   const lastPlayerShotTime = useRef(0);
   const lastEnemySpawnTime = useRef(0);
   const lastEnemyShotTime = useRef(0);
+  const lastBossShotTime = useRef(0);
   const lastPowerUpSpawnTime = useRef(0);
   const gameLoopRef = useRef<number>();
   
@@ -85,6 +93,8 @@ export default function AstroDefenderPage() {
     setBullets([]);
     setEnemyBullets([]);
     setPowerUps([]);
+    setBoss(null);
+    nextBossScore.current = BOSS_SPAWN_SCORE;
     setEnemySpawnDelay(difficultySettings[difficulty].initialSpawnDelay);
     lastPlayerShotTime.current = 0;
     lastEnemySpawnTime.current = 0;
@@ -153,17 +163,30 @@ export default function AstroDefenderPage() {
     });
 
     // Player Shooting
-    if (keysPressed.current[' '] && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
+    if ((autoFire || keysPressed.current[' ']) && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
       lastPlayerShotTime.current = Date.now();
       setBullets(b => [...b, { id: Date.now(), x: playerPos.x + PLAYER_WIDTH / 2 - 2.5, y: playerPos.y, width: 5, height: 20 }]);
-      if(!continuousFire) keysPressed.current[' '] = false;
     }
     
     // Enemy Spawning
-    if (Date.now() - lastEnemySpawnTime.current > enemySpawnDelay * 10) {
+    if (!boss && Date.now() - lastEnemySpawnTime.current > enemySpawnDelay * 10) {
         lastEnemySpawnTime.current = Date.now();
         const yPos = -ENEMY_HEIGHT - Math.random() * 200; // spawn further up
-        setEnemies(e => [...e, { id: Date.now(), x: Math.random() * (GAME_WIDTH - ENEMY_WIDTH), y: yPos, width: ENEMY_WIDTH, height: ENEMY_HEIGHT }]);
+        setEnemies(e => [...e, { id: Date.now(), x: Math.random() * (GAME_WIDTH - ENEMY_WIDTH), y: yPos, width: ENEMY_WIDTH, height: ENEMY_HEIGHT, type: 'asteroid' }]);
+    }
+     // Boss Spawning
+    if (!boss && score >= nextBossScore.current) {
+        setEnemies([]); // Clear regular enemies
+        setBoss({
+            id: Date.now(),
+            x: GAME_WIDTH / 2 - BOSS_WIDTH / 2,
+            y: -BOSS_HEIGHT,
+            width: BOSS_WIDTH,
+            height: BOSS_HEIGHT,
+            health: 30, // Boss health
+            type: 'boss',
+        });
+        nextBossScore.current += BOSS_SPAWN_SCORE;
     }
     
     // PowerUp Spawning
@@ -181,16 +204,38 @@ export default function AstroDefenderPage() {
          setEnemyBullets(eb => [...eb, { id: Date.now(), x: randomEnemy.x + ENEMY_WIDTH / 2 - 2.5, y: randomEnemy.y + ENEMY_HEIGHT, width: 5, height: 25 }]);
       }
     }
+      // Boss Movement & Shooting
+    setBoss(b => {
+        if (!b) return null;
+        let newX = b.x;
+        // Simple side-to-side movement
+        if (!b.vx) b.vx = 2;
+        newX += b.vx;
+        if (newX <= 0 || newX >= GAME_WIDTH - b.width) {
+            b.vx *= -1;
+        }
+
+        let newY = b.y < 50 ? b.y + 1 : 50;
+        
+        if (Date.now() - lastBossShotTime.current > BOSS_SHOOT_DELAY) {
+            lastBossShotTime.current = Date.now();
+            setEnemyBullets(eb => [...eb, { id: Date.now(), x: b.x + b.width / 2 - 2.5, y: b.y + b.height, width: 5, height: 25 }]);
+        }
+
+        return { ...b, x: newX, y: newY };
+    });
     
-    setEnemies(e => e.map(en => ({ ...en, y: en.y + 2 })).filter(en => en.y < GAME_HEIGHT));
+    setEnemies(e => e.map(en => ({ ...en, y: en.y + difficultySettings[difficulty].enemySpeed })).filter(en => en.y < GAME_HEIGHT));
     setBullets(b => b.map(bu => ({ ...bu, y: bu.y - BULLET_SPEED })).filter(bu => bu.y > -bu.height));
     setEnemyBullets(eb => eb.map(bu => ({ ...bu, y: bu.y + ENEMY_BULLET_SPEED })).filter(bu => bu.y < GAME_HEIGHT));
     setPowerUps(p => p.map(pu => ({ ...pu, y: pu.y + POWERUP_SPEED })).filter(pu => pu.y < GAME_HEIGHT));
     
     // Collision Detection
+    const newBullets: GameObject[] = [];
+
+    // Player bullet vs enemies
     setEnemies(prevEnemies => {
-      const newBullets: GameObject[] = [];
-      const remainingEnemies = prevEnemies.filter(enemy => {
+      return prevEnemies.filter(enemy => {
         const hit = bullets.some(bullet => {
           const collision = bullet.x < enemy.x + enemy.width &&
             bullet.x + bullet.width > enemy.x &&
@@ -204,9 +249,33 @@ export default function AstroDefenderPage() {
         }
         return !hit;
       });
-      setBullets(b => b.filter(bu => !newBullets.find(nb => nb.id === bu.id)));
-      return remainingEnemies;
     });
+
+    // Player bullet vs boss
+    if (boss) {
+        bullets.forEach(bullet => {
+            const collision = bullet.x < boss.x + boss.width &&
+                bullet.x + bullet.width > boss.x &&
+                bullet.y < boss.y + boss.height &&
+                bullet.y + bullet.height > boss.y;
+            
+            if (collision) {
+                newBullets.push(bullet);
+                setBoss(b => {
+                    if (!b) return null;
+                    const newHealth = (b.health || 0) - 1;
+                    if (newHealth <= 0) {
+                        setScore(s => s + 100); // Boss kill bonus
+                        return null; // Boss defeated
+                    }
+                    return { ...b, health: newHealth };
+                });
+            }
+        });
+    }
+
+
+    setBullets(b => b.filter(bu => !newBullets.find(nb => nb.id === bu.id)));
 
     const playerRect = { ...playerPos, width: PLAYER_WIDTH, height: PLAYER_HEIGHT };
 
@@ -222,11 +291,14 @@ export default function AstroDefenderPage() {
       }
     };
     
-    enemies.forEach(enemy => {
-      if (playerRect.x < enemy.x + enemy.width && playerRect.x + playerRect.width > enemy.x &&
-          playerRect.y < enemy.y + enemy.height && playerRect.y + playerRect.height > enemy.y) {
+    const allThreats = [...enemies, ...(boss ? [boss] : [])];
+    allThreats.forEach(threat => {
+      if (playerRect.x < threat.x + threat.width && playerRect.x + playerRect.width > threat.x &&
+          playerRect.y < threat.y + threat.height && playerRect.y + playerRect.height > threat.y) {
         handlePlayerHit();
-        setEnemies(e => e.filter(en => en.id !== enemy.id));
+        if (threat.type === 'asteroid') {
+          setEnemies(e => e.filter(en => en.id !== threat.id));
+        }
       }
     });
 
@@ -251,7 +323,7 @@ export default function AstroDefenderPage() {
     });
 
     gameLoopRef.current = requestAnimationFrame(gameLoop);
-  }, [gameState, playerPos, bullets, enemies, enemyBullets, enemySpawnDelay, handleGameOver, playerHealth, playerHasShield, powerUps, continuousFire]);
+  }, [gameState, playerPos, bullets, enemies, enemyBullets, enemySpawnDelay, handleGameOver, playerHealth, playerHasShield, powerUps, autoFire, difficulty, boss, score]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => { keysPressed.current[e.key] = true; };
@@ -283,7 +355,7 @@ export default function AstroDefenderPage() {
             className="flex flex-col items-center text-center z-10 p-8 bg-card/50 backdrop-blur-sm rounded-xl shadow-2xl"
           >
             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Fighter</h1>
-            <p className="text-muted-foreground mb-4 max-w-sm">Use the Arrow Keys to move your ship. Hold the Spacebar to shoot. Survive the asteroid field for as long as you can!</p>
+            <p className="text-muted-foreground mb-4 max-w-sm">Use the Arrow Keys to move your ship. Press Spacebar to shoot (or use auto-fire). Survive the asteroid field and defeat the bosses!</p>
             
             <div className="flex flex-col gap-4 mb-6">
                 <div>
@@ -297,8 +369,8 @@ export default function AstroDefenderPage() {
                     </Tabs>
                 </div>
                 <div className="flex items-center space-x-2">
-                    <Switch id="continuous-fire" checked={continuousFire} onCheckedChange={setContinuousFire} />
-                    <Label htmlFor="continuous-fire">Continuous Fire</Label>
+                    <Switch id="auto-fire" checked={autoFire} onCheckedChange={setAutoFire} />
+                    <Label htmlFor="auto-fire">Auto-Fire</Label>
                 </div>
             </div>
 
@@ -311,7 +383,7 @@ export default function AstroDefenderPage() {
         className="relative overflow-hidden rounded-lg shadow-2xl shadow-primary/20 border-2 border-primary/50"
         style={{ width: GAME_WIDTH, height: GAME_HEIGHT }}
       >
-        <StarfieldBackground />
+        <StarfieldBackground animate={gameState === 'playing'} />
         
         <AnimatePresence>
         {gameState === 'playing' && (
@@ -321,6 +393,11 @@ export default function AstroDefenderPage() {
               <PlayerIcon />
               {playerHasShield && <div className="absolute inset-[-8px] border-2 border-cyan-400 rounded-full animate-pulse" style={{boxShadow: '0 0 15px cyan'}} />}
             </div>
+            {boss && (
+                <div key={boss.id} style={{ position: 'absolute', left: boss.x, top: boss.y, width: boss.width, height: boss.height }}>
+                    <BossIcon />
+                </div>
+            )}
             {enemies.map(enemy => (
               <div key={enemy.id} style={{ position: 'absolute', left: enemy.x, top: enemy.y, width: enemy.width, height: enemy.height }}>
                 <EnemyIcon />
