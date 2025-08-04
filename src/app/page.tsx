@@ -39,6 +39,7 @@ const BOSS_SHOOT_DELAY = 800;
 const POWERUP_SPAWN_DELAY = 10000;
 const MAX_PLAYER_HEALTH = 3;
 const BOSS_SPAWN_SCORE = 1000;
+const SHIELD_DURATION = 10000; // 10 seconds
 
 type GameState = 'menu' | 'playing' | 'gameOver';
 type Difficulty = 'easy' | 'medium' | 'hard';
@@ -81,12 +82,14 @@ export default function AstroDefenderPage() {
   const lastEnemyShotTime = useRef(0);
   const lastBossShotTime = useRef(0);
   const lastPowerUpSpawnTime = useRef(0);
+  const shieldTimeoutRef = useRef<NodeJS.Timeout>();
   const gameLoopRef = useRef<number>();
   
   const resetGame = useCallback(() => {
     setScore(0);
     setPlayerHealth(MAX_PLAYER_HEALTH);
     setPlayerHasShield(false);
+    if (shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
     setPlayerPos({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
     setEnemies([]);
     setBullets([]);
@@ -122,6 +125,7 @@ export default function AstroDefenderPage() {
   
   const handleGameOver = useCallback(async () => {
     setGameState('gameOver');
+    if (shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
     if (!userId) {
        toast({
           variant: "destructive",
@@ -283,6 +287,7 @@ export default function AstroDefenderPage() {
     const handlePlayerHit = () => {
       if (playerHasShield) {
         setPlayerHasShield(false);
+        if(shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
         return;
       }
       const newHealth = playerHealth - 1;
@@ -318,6 +323,10 @@ export default function AstroDefenderPage() {
             setPlayerHealth(h => Math.min(MAX_PLAYER_HEALTH, h + 1));
         } else if (powerUp.type === 'shield') {
             setPlayerHasShield(true);
+            if(shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
+            shieldTimeoutRef.current = setTimeout(() => {
+                setPlayerHasShield(false);
+            }, SHIELD_DURATION);
         }
         setPowerUps(p => p.filter(pu => pu.id !== powerUp.id));
       }
@@ -342,6 +351,7 @@ export default function AstroDefenderPage() {
       if (gameLoopRef.current) {
         cancelAnimationFrame(gameLoopRef.current);
       }
+      if(shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
     };
   }, [gameState, gameLoop]);
 
