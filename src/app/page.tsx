@@ -38,7 +38,7 @@ const ENEMY_SHOOT_DELAY = 1500;
 const BOSS_SHOOT_DELAY = 800;
 const POWERUP_SPAWN_DELAY = 10000;
 const MAX_PLAYER_HEALTH = 3;
-const BOSS_SPAWN_SCORE = 150;
+const BOSS_SPAWN_SCORE = 1000;
 
 type GameState = 'menu' | 'playing' | 'gameOver';
 type Difficulty = 'easy' | 'medium' | 'hard';
@@ -70,7 +70,7 @@ export default function AstroDefenderPage() {
   const [highScores, setHighScores] = useState<HighScore[]>([]);
   const [isLoading, setIsLoading] = useState({ scores: false, ai: false });
   const [boss, setBoss] = useState<Enemy | null>(null);
-  const nextBossScore = useRef(BOSS_SPAWN_SCORE);
+  const bossHasSpawned = useRef(false);
   
   // AI Difficulty state
   const [enemySpawnDelay, setEnemySpawnDelay] = useState(difficultySettings.medium.initialSpawnDelay);
@@ -94,7 +94,7 @@ export default function AstroDefenderPage() {
     setEnemyBullets([]);
     setPowerUps([]);
     setBoss(null);
-    nextBossScore.current = BOSS_SPAWN_SCORE;
+    bossHasSpawned.current = false;
     setEnemySpawnDelay(difficultySettings[difficulty].initialSpawnDelay);
     lastPlayerShotTime.current = 0;
     lastEnemySpawnTime.current = 0;
@@ -175,8 +175,10 @@ export default function AstroDefenderPage() {
         setEnemies(e => [...e, { id: Date.now(), x: Math.random() * (GAME_WIDTH - ENEMY_WIDTH), y: yPos, width: ENEMY_WIDTH, height: ENEMY_HEIGHT, type: 'asteroid' }]);
     }
      // Boss Spawning
-    if (!boss && score >= nextBossScore.current) {
+    if (!boss && !bossHasSpawned.current && score >= BOSS_SPAWN_SCORE) {
+        bossHasSpawned.current = true;
         setEnemies([]); // Clear regular enemies
+        setPlayerPos({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
         setBoss({
             id: Date.now(),
             x: GAME_WIDTH / 2 - BOSS_WIDTH / 2,
@@ -186,7 +188,6 @@ export default function AstroDefenderPage() {
             health: 30, // Boss health
             type: 'boss',
         });
-        nextBossScore.current += BOSS_SPAWN_SCORE;
     }
     
     // PowerUp Spawning
