@@ -1,0 +1,63 @@
+'use server';
+
+/**
+ * @fileOverview An AI agent for dynamically adjusting the game difficulty.
+ * 
+ * - adjustDifficulty - A function that adjusts the game difficulty based on player performance.
+ * - AdjustDifficultyInput - The input type for the adjustDifficulty function.
+ * - AdjustDifficultyOutput - The return type for the adjustDifficulty function.
+ */
+
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
+
+const AdjustDifficultyInputSchema = z.object({
+  playerScore: z.number().describe('The player score from the previous game session.'),
+  playerHealth: z.number().describe('The player health at the end of the previous game session.'),
+  enemySpawnDelay: z.number().describe('The current delay between enemy spawns.'),
+});
+export type AdjustDifficultyInput = z.infer<typeof AdjustDifficultyInputSchema>;
+
+const AdjustDifficultyOutputSchema = z.object({
+  adjustedEnemySpawnDelay:
+    z.number().describe('The adjusted delay between enemy spawns, lower values mean more frequent spawns.'),
+  explanation: z.string().describe('The reasoning behind the difficulty adjustment.'),
+});
+export type AdjustDifficultyOutput = z.infer<typeof AdjustDifficultyOutputSchema>;
+
+export async function adjustDifficulty(input: AdjustDifficultyInput): Promise<AdjustDifficultyOutput> {
+  return adjustDifficultyFlow(input);
+}
+
+const adjustDifficultyPrompt = ai.definePrompt({
+  name: 'adjustDifficultyPrompt',
+  input: {schema: AdjustDifficultyInputSchema},
+  output: {schema: AdjustDifficultyOutputSchema},
+  prompt: `You are an expert game difficulty tuner. Based on the player's performance in the previous game session, you will adjust the enemy spawn rate to provide a balanced and challenging experience.
+
+  Here is the player's performance data:
+  - Score: {{{playerScore}}}
+  - Health: {{{playerHealth}}}
+  - Current Enemy Spawn Delay: {{{enemySpawnDelay}}}
+
+  Consider these factors when adjusting the enemy spawn delay:
+  - A high score indicates the game is too easy, so decrease the enemy spawn delay.
+  - Low health indicates the game is too hard, so increase the enemy spawn delay.
+
+  Explain the reasoning behind the adjustment in the 'explanation' field.
+  Return the adjusted enemy spawn delay in the 'adjustedEnemySpawnDelay' field. If the game is already well-balanced, slightly vary the difficulty to keep the game fresh and the player engaged.
+  The adjustedEnemySpawnDelay should be an integer between 5 and 100.
+  `,
+});
+
+const adjustDifficultyFlow = ai.defineFlow(
+  {
+    name: 'adjustDifficultyFlow',
+    inputSchema: AdjustDifficultyInputSchema,
+    outputSchema: AdjustDifficultyOutputSchema,
+  },
+  async input => {
+    const {output} = await adjustDifficultyPrompt(input);
+    return output!;
+  }
+);
