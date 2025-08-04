@@ -16,15 +16,15 @@ import { signIn, saveScore, getHighScores, HighScore } from '@/lib/firebase';
 import { adjustDifficulty } from '@/ai/flows/dynamic-difficulty-tuning';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Progress } from '@/components/ui/progress';
 
 const GAME_WIDTH = 480;
 const GAME_HEIGHT = 640;
 const PLAYER_WIDTH = 50;
 const PLAYER_HEIGHT = 50;
-const ENEMY_WIDTH = 80;
-const ENEMY_HEIGHT = 80;
+const ENEMY_WIDTH = 60;
+const ENEMY_HEIGHT = 60;
 const BOSS_WIDTH = 150;
 const BOSS_HEIGHT = 150;
 const POWERUP_WIDTH = 30;
@@ -184,7 +184,8 @@ export default function AstroDefenderPage() {
             y: -BOSS_HEIGHT,
             width: BOSS_WIDTH,
             height: BOSS_HEIGHT,
-            health: 30, // Boss health
+            health: 3 * MAX_PLAYER_HEALTH,
+            maxHealth: 3 * MAX_PLAYER_HEALTH,
             type: 'boss',
         });
     }
@@ -245,7 +246,7 @@ export default function AstroDefenderPage() {
           return collision;
         });
         if (hit) {
-          setScore(s => s + 10);
+          setScore(s => s + 5);
         }
         return !hit;
       });
@@ -392,6 +393,11 @@ export default function AstroDefenderPage() {
             {boss && (
                 <div key={boss.id} style={{ position: 'absolute', left: boss.x, top: boss.y, width: boss.width, height: boss.height }}>
                     <BossIcon />
+                    {boss.health !== undefined && boss.maxHealth !== undefined && (
+                        <div className="absolute -top-6 w-full">
+                           <Progress value={(boss.health / boss.maxHealth) * 100} className="h-2" />
+                        </div>
+                    )}
                 </div>
             )}
             {enemies.map(enemy => (

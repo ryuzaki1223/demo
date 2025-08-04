@@ -9,6 +9,7 @@ export interface GameObject {
 export interface Enemy extends GameObject {
     type: 'asteroid' | 'boss';
     health?: number;
+    maxHealth?: number;
     vx?: number;
 }
 
