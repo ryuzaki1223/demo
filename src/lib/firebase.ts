@@ -3,17 +3,14 @@ import { getAuth, signInAnonymously, onAuthStateChanged, User } from 'firebase/a
 import { getDatabase, ref, push, set, serverTimestamp, query, orderByChild, limitToLast, get, DataSnapshot } from 'firebase/database';
 
 // Your web app's Firebase configuration
-// IMPORTANT: Replace with your own Firebase project configuration.
-// You can find this in your Firebase project settings.
-// It is recommended to use environment variables for this.
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "your-api-key",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "your-project-id.firebaseapp.com",
-  databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || "https://your-project-id.firebaseio.com",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "your-project-id",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "your-project-id.appspot.com",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "your-sender-id",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "your-app-id",
+  projectId: "astro-defender-50adb",
+  appId: "1:848187916174:web:7060662bcd29d9debe6edf",
+  storageBucket: "astro-defender-50adb.appspot.com",
+  apiKey: "AIzaSyBgCEuo_JZhNN8Y3puTXUYrrB_3CPpaBu8",
+  authDomain: "astro-defender-50adb.firebaseapp.com",
+  messagingSenderId: "848187916174",
+  databaseURL: "https://astro-defender-50adb-default-rtdb.firebaseio.com",
 };
 
 // Initialize Firebase

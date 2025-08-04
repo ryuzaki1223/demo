@@ -290,10 +290,10 @@ export default function AstroDefenderPage() {
               </div>
             ))}
             {bullets.map(bullet => (
-              <div key={bullet.id} className="bg-accent rounded-full" style={{ position: 'absolute', left: bullet.x, top: bullet.y, width: bullet.width, height: bullet.height, boxShadow: '0 0 8px hsl(var(--accent))' }} />
+              <div key={bullet.id} className="bg-primary-foreground rounded-full" style={{ position: 'absolute', left: bullet.x, top: bullet.y, width: bullet.width, height: bullet.height, boxShadow: '0 0 8px hsl(var(--primary))' }} />
             ))}
             {enemyBullets.map(bullet => (
-              <div key={bullet.id} className="bg-red-500 rounded-sm" style={{ position: 'absolute', left: bullet.x, top: bullet.y, width: bullet.width, height: bullet.height, boxShadow: '0 0 8px #f00' }} />
+              <div key={bullet.id} className="bg-destructive rounded-sm" style={{ position: 'absolute', left: bullet.x, top: bullet.y, width: bullet.width, height: bullet.height, boxShadow: '0 0 8px hsl(var(--destructive))' }} />
             ))}
             {powerUps.map(p => (
               <div key={p.id} style={{ position: 'absolute', left: p.x, top: p.y, width: p.width, height: p.height }}>
