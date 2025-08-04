@@ -19,8 +19,8 @@ const GAME_WIDTH = 480;
 const GAME_HEIGHT = 640;
 const PLAYER_WIDTH = 50;
 const PLAYER_HEIGHT = 50;
-const ENEMY_WIDTH = 40;
-const ENEMY_HEIGHT = 40;
+const ENEMY_WIDTH = 60;
+const ENEMY_HEIGHT = 60;
 const POWERUP_WIDTH = 30;
 const POWERUP_HEIGHT = 30;
 const PLAYER_SPEED = 7;
@@ -30,7 +30,7 @@ const POWERUP_SPEED = 3;
 const PLAYER_SHOOT_DELAY = 200;
 const ENEMY_SHOOT_DELAY = 1500;
 const POWERUP_SPAWN_DELAY = 10000;
-const INITIAL_SPAWN_DELAY = 50;
+const INITIAL_SPAWN_DELAY = 100;
 const MAX_PLAYER_HEALTH = 3;
 
 type GameState = 'menu' | 'playing' | 'gameOver';
@@ -140,7 +140,7 @@ export default function AstroDefenderPage() {
     // Player Shooting
     if (keysPressed.current[' '] && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
       lastPlayerShotTime.current = Date.now();
-      setBullets(b => [...b, { id: Date.now(), x: playerPos.x + PLAYER_WIDTH / 2 - 2.5, y: playerPos.y, width: 5, height: 15 }]);
+      setBullets(b => [...b, { id: Date.now(), x: playerPos.x + PLAYER_WIDTH / 2 - 2.5, y: playerPos.y, width: 5, height: 20 }]);
     }
     
     // Enemy Spawning
@@ -263,8 +263,8 @@ export default function AstroDefenderPage() {
             exit={{ opacity: 0, scale: 0.8 }}
             className="flex flex-col items-center text-center z-10 p-8 bg-card/50 backdrop-blur-sm rounded-xl shadow-2xl"
           >
-            <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">Astro Defender</h1>
-            <p className="text-muted-foreground mb-8">The fate of the galaxy is in your hands.</p>
+            <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Fighter</h1>
+            <p className="text-muted-foreground mb-4 max-w-sm">Use the Arrow Keys to move your ship. Hold the Spacebar to shoot. Survive the asteroid field for as long as you can!</p>
             <Button size="lg" onClick={resetGame}>Start Mission</Button>
           </motion.div>
         )}
@@ -290,7 +290,7 @@ export default function AstroDefenderPage() {
               </div>
             ))}
             {bullets.map(bullet => (
-              <div key={bullet.id} className="bg-primary-foreground rounded-full" style={{ position: 'absolute', left: bullet.x, top: bullet.y, width: bullet.width, height: bullet.height, boxShadow: '0 0 8px hsl(var(--primary))' }} />
+              <div key={bullet.id} className="bg-primary-foreground rounded-full" style={{ position: 'absolute', left: bullet.x, top: bullet.y, width: bullet.width, height: bullet.height, boxShadow: '0 0 10px hsl(var(--primary)), 0 0 20px hsl(var(--primary))' }} />
             ))}
             {enemyBullets.map(bullet => (
               <div key={bullet.id} className="bg-destructive rounded-sm" style={{ position: 'absolute', left: bullet.x, top: bullet.y, width: bullet.width, height: bullet.height, boxShadow: '0 0 8px hsl(var(--destructive))' }} />
