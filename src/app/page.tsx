@@ -23,8 +23,8 @@ const GAME_WIDTH = 480;
 const GAME_HEIGHT = 640;
 const PLAYER_WIDTH = 50;
 const PLAYER_HEIGHT = 50;
-const ENEMY_WIDTH = 120;
-const ENEMY_HEIGHT = 120;
+const ENEMY_WIDTH = 80;
+const ENEMY_HEIGHT = 80;
 const BOSS_WIDTH = 150;
 const BOSS_HEIGHT = 150;
 const POWERUP_WIDTH = 30;
@@ -56,8 +56,7 @@ export default function AstroDefenderPage() {
 
   // Game settings
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
-  const [autoFire, setAutoFire] = useState(true);
-
+  
   // Game state
   const [score, setScore] = useState(0);
   const [playerHealth, setPlayerHealth] = useState(MAX_PLAYER_HEALTH);
@@ -163,7 +162,7 @@ export default function AstroDefenderPage() {
     });
 
     // Player Shooting
-    if ((autoFire || keysPressed.current[' ']) && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
+    if (keysPressed.current[' '] && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
       lastPlayerShotTime.current = Date.now();
       setBullets(b => [...b, { id: Date.now(), x: playerPos.x + PLAYER_WIDTH / 2 - 2.5, y: playerPos.y, width: 5, height: 20 }]);
     }
@@ -324,7 +323,7 @@ export default function AstroDefenderPage() {
     });
 
     gameLoopRef.current = requestAnimationFrame(gameLoop);
-  }, [gameState, playerPos, bullets, enemies, enemyBullets, enemySpawnDelay, handleGameOver, playerHealth, playerHasShield, powerUps, autoFire, difficulty, boss, score]);
+  }, [gameState, playerPos, bullets, enemies, enemyBullets, enemySpawnDelay, handleGameOver, playerHealth, playerHasShield, powerUps, difficulty, boss, score]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => { keysPressed.current[e.key] = true; };
@@ -356,7 +355,7 @@ export default function AstroDefenderPage() {
             className="flex flex-col items-center text-center z-10 p-8 bg-card/50 backdrop-blur-sm rounded-xl shadow-2xl"
           >
             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Fighter</h1>
-            <p className="text-muted-foreground mb-4 max-w-sm">Use the Arrow Keys to move your ship. Press Spacebar to shoot (or use auto-fire). Survive the asteroid field and defeat the bosses!</p>
+            <p className="text-muted-foreground mb-4 max-w-sm">Use the Arrow Keys to move your ship. Press Spacebar to shoot. Survive the asteroid field and defeat the bosses!</p>
             
             <div className="flex flex-col gap-4 mb-6">
                 <div>
@@ -368,10 +367,6 @@ export default function AstroDefenderPage() {
                             <TabsTrigger value="hard">Hard</TabsTrigger>
                         </TabsList>
                     </Tabs>
-                </div>
-                <div className="flex items-center space-x-2">
-                    <Switch id="auto-fire" checked={autoFire} onCheckedChange={setAutoFire} />
-                    <Label htmlFor="auto-fire">Auto-Fire</Label>
                 </div>
             </div>
 
