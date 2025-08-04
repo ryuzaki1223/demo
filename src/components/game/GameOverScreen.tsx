@@ -14,9 +14,10 @@ interface GameOverScreenProps {
   isLoading: boolean;
   onRestart: () => void;
   aiExplanation: string;
+  difficulty: 'easy' | 'medium' | 'hard';
 }
 
-const GameOverScreen: React.FC<GameOverScreenProps> = ({ score, highScores, isLoading, onRestart, aiExplanation }) => {
+const GameOverScreen: React.FC<GameOverScreenProps> = ({ score, highScores, isLoading, onRestart, aiExplanation, difficulty }) => {
   return (
     <motion.div
       initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
@@ -31,7 +32,7 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({ score, highScores, isLo
           <p className="text-5xl font-bold text-primary">{score}</p>
         </CardHeader>
         <CardContent>
-          <h3 className="text-xl font-semibold mb-2">High Scores</h3>
+          <h3 className="text-xl font-semibold mb-2">High Scores ({difficulty})</h3>
           {isLoading ? (
             <div className="flex justify-center items-center h-24">
               <Loader2 className="animate-spin" />

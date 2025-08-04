@@ -15,6 +15,8 @@ const AdjustDifficultyInputSchema = z.object({
   playerScore: z.number().describe('The player score from the previous game session.'),
   enemySpawnDelay: z.number().describe('The current delay between enemy spawns.'),
   playerHealth: z.number().describe('The remaining health of the player when the game ended.'),
+  minSpawnDelay: z.number().describe('The minimum allowed spawn delay for the current difficulty.'),
+  maxSpawnDelay: z.number().describe('The maximum allowed spawn delay for the current difficulty.')
 });
 export type AdjustDifficultyInput = z.infer<typeof AdjustDifficultyInputSchema>;
 
@@ -39,6 +41,7 @@ const adjustDifficultyPrompt = ai.definePrompt({
   - Score: {{{playerScore}}}
   - Current Enemy Spawn Delay: {{{enemySpawnDelay}}}
   - Remaining Health: {{{playerHealth}}}
+  - Difficulty Range (Spawn Delay): {{{minSpawnDelay}}} (harder) to {{{maxSpawnDelay}}} (easier)
 
   Consider these factors when adjusting the enemy spawn delay:
   - A high score indicates the game is too easy, so decrease the enemy spawn delay.
@@ -47,8 +50,9 @@ const adjustDifficultyPrompt = ai.definePrompt({
   - If the player ended with low health (or zero), the difficulty might be just right or too hard.
 
   Explain the reasoning behind the adjustment in the 'explanation' field.
-  Return the adjusted enemy spawn delay in the 'adjustedEnemySpawnDelay' field. If the game is already well-balanced, slightly vary the difficulty to keep the game fresh and the player engaged.
-  The adjustedEnemySpawnDelay should be an integer between 5 and 100.
+  Return the adjusted enemy spawn delay in the 'adjustedEnemySpawnDelay' field. 
+  The adjustedEnemySpawnDelay must be an integer between {{{minSpawnDelay}}} and {{{maxSpawnDelay}}}.
+  If the game seems well-balanced, slightly vary the difficulty to keep it engaging, but stay within the allowed range.
   `,
 });
 

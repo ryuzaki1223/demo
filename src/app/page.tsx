@@ -14,31 +14,44 @@ import type { GameObject, PowerUp } from '@/types';
 import { signIn, saveScore, getHighScores, HighScore } from '@/lib/firebase';
 import { adjustDifficulty } from '@/ai/flows/dynamic-difficulty-tuning';
 import { useToast } from '@/hooks/use-toast';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 const GAME_WIDTH = 480;
 const GAME_HEIGHT = 640;
 const PLAYER_WIDTH = 50;
 const PLAYER_HEIGHT = 50;
-const ENEMY_WIDTH = 60;
-const ENEMY_HEIGHT = 60;
+const ENEMY_WIDTH = 80;
+const ENEMY_HEIGHT = 80;
 const POWERUP_WIDTH = 30;
 const POWERUP_HEIGHT = 30;
 const PLAYER_SPEED = 7;
 const BULLET_SPEED = 10;
 const ENEMY_BULLET_SPEED = 5;
 const POWERUP_SPEED = 3;
-const PLAYER_SHOOT_DELAY = 200;
+const PLAYER_SHOOT_DELAY = 100;
 const ENEMY_SHOOT_DELAY = 1500;
 const POWERUP_SPAWN_DELAY = 10000;
-const INITIAL_SPAWN_DELAY = 100;
 const MAX_PLAYER_HEALTH = 3;
 
 type GameState = 'menu' | 'playing' | 'gameOver';
+type Difficulty = 'easy' | 'medium' | 'hard';
+
+const difficultySettings = {
+  easy: { initialSpawnDelay: 120, minSpawnDelay: 70, maxSpawnDelay: 150 },
+  medium: { initialSpawnDelay: 100, minSpawnDelay: 50, maxSpawnDelay: 120 },
+  hard: { initialSpawnDelay: 80, minSpawnDelay: 30, maxSpawnDelay: 100 },
+};
 
 export default function AstroDefenderPage() {
   const [gameState, setGameState] = useState<GameState>('menu');
   const [userId, setUserId] = useState<string | null>(null);
   const { toast } = useToast();
+
+  // Game settings
+  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const [continuousFire, setContinuousFire] = useState(true);
 
   // Game state
   const [score, setScore] = useState(0);
@@ -53,7 +66,7 @@ export default function AstroDefenderPage() {
   const [isLoading, setIsLoading] = useState({ scores: false, ai: false });
   
   // AI Difficulty state
-  const [enemySpawnDelay, setEnemySpawnDelay] = useState(INITIAL_SPAWN_DELAY);
+  const [enemySpawnDelay, setEnemySpawnDelay] = useState(difficultySettings.medium.initialSpawnDelay);
   const [difficultyExplanation, setDifficultyExplanation] = useState("");
 
   const keysPressed = useRef<Record<string, boolean>>({});
@@ -72,12 +85,13 @@ export default function AstroDefenderPage() {
     setBullets([]);
     setEnemyBullets([]);
     setPowerUps([]);
+    setEnemySpawnDelay(difficultySettings[difficulty].initialSpawnDelay);
     lastPlayerShotTime.current = 0;
     lastEnemySpawnTime.current = 0;
     lastEnemyShotTime.current = 0;
     lastPowerUpSpawnTime.current = 0;
     setGameState('playing');
-  }, []);
+  }, [difficulty]);
 
   useEffect(() => {
     const handleSignIn = async () => {
@@ -106,17 +120,18 @@ export default function AstroDefenderPage() {
           description: "Cannot save score.",
         });
     } else {
-       saveScore(userId, score);
+       saveScore(userId, score, difficulty);
     }
    
     setIsLoading({ scores: true, ai: true });
     
-    getHighScores()
+    getHighScores(difficulty)
       .then(setHighScores)
       .catch(() =>  toast({ variant: "destructive", title: "Error", description: "Could not fetch high scores." }))
       .finally(() => setIsLoading(prev => ({ ...prev, scores: false })));
       
-    adjustDifficulty({ playerScore: score, enemySpawnDelay, playerHealth })
+    const { minSpawnDelay, maxSpawnDelay } = difficultySettings[difficulty];
+    adjustDifficulty({ playerScore: score, enemySpawnDelay, playerHealth, minSpawnDelay, maxSpawnDelay })
       .then(res => {
         setEnemySpawnDelay(res.adjustedEnemySpawnDelay);
         setDifficultyExplanation(res.explanation);
@@ -124,7 +139,7 @@ export default function AstroDefenderPage() {
       .catch(() => toast({ variant: "destructive", title: "Error", description: "AI difficulty tuner failed." }))
       .finally(() => setIsLoading(prev => ({ ...prev, ai: false })));
 
-  }, [userId, score, enemySpawnDelay, playerHealth, toast]);
+  }, [userId, score, enemySpawnDelay, playerHealth, toast, difficulty]);
 
   const gameLoop = useCallback(() => {
     if (gameState !== 'playing') return;
@@ -141,12 +156,14 @@ export default function AstroDefenderPage() {
     if (keysPressed.current[' '] && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
       lastPlayerShotTime.current = Date.now();
       setBullets(b => [...b, { id: Date.now(), x: playerPos.x + PLAYER_WIDTH / 2 - 2.5, y: playerPos.y, width: 5, height: 20 }]);
+      if(!continuousFire) keysPressed.current[' '] = false;
     }
     
     // Enemy Spawning
     if (Date.now() - lastEnemySpawnTime.current > enemySpawnDelay * 10) {
         lastEnemySpawnTime.current = Date.now();
-        setEnemies(e => [...e, { id: Date.now(), x: Math.random() * (GAME_WIDTH - ENEMY_WIDTH), y: -ENEMY_HEIGHT, width: ENEMY_WIDTH, height: ENEMY_HEIGHT }]);
+        const yPos = -ENEMY_HEIGHT - Math.random() * 200; // spawn further up
+        setEnemies(e => [...e, { id: Date.now(), x: Math.random() * (GAME_WIDTH - ENEMY_WIDTH), y: yPos, width: ENEMY_WIDTH, height: ENEMY_HEIGHT }]);
     }
     
     // PowerUp Spawning
@@ -160,7 +177,9 @@ export default function AstroDefenderPage() {
     if (Date.now() - lastEnemyShotTime.current > ENEMY_SHOOT_DELAY && enemies.length > 0) {
       lastEnemyShotTime.current = Date.now();
       const randomEnemy = enemies[Math.floor(Math.random() * enemies.length)];
-      setEnemyBullets(eb => [...eb, { id: Date.now(), x: randomEnemy.x + ENEMY_WIDTH / 2 - 2.5, y: randomEnemy.y + ENEMY_HEIGHT, width: 5, height: 25 }]);
+      if(randomEnemy.y > 0) { // Only shoot if on screen
+         setEnemyBullets(eb => [...eb, { id: Date.now(), x: randomEnemy.x + ENEMY_WIDTH / 2 - 2.5, y: randomEnemy.y + ENEMY_HEIGHT, width: 5, height: 25 }]);
+      }
     }
     
     setEnemies(e => e.map(en => ({ ...en, y: en.y + 2 })).filter(en => en.y < GAME_HEIGHT));
@@ -232,7 +251,7 @@ export default function AstroDefenderPage() {
     });
 
     gameLoopRef.current = requestAnimationFrame(gameLoop);
-  }, [gameState, playerPos, bullets, enemies, enemyBullets, enemySpawnDelay, handleGameOver, playerHealth, playerHasShield, powerUps]);
+  }, [gameState, playerPos, bullets, enemies, enemyBullets, enemySpawnDelay, handleGameOver, playerHealth, playerHasShield, powerUps, continuousFire]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => { keysPressed.current[e.key] = true; };
@@ -265,6 +284,24 @@ export default function AstroDefenderPage() {
           >
             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Fighter</h1>
             <p className="text-muted-foreground mb-4 max-w-sm">Use the Arrow Keys to move your ship. Hold the Spacebar to shoot. Survive the asteroid field for as long as you can!</p>
+            
+            <div className="flex flex-col gap-4 mb-6">
+                <div>
+                    <Label className="mb-2 block">Difficulty</Label>
+                    <Tabs defaultValue={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)} className="w-full">
+                        <TabsList className="grid w-full grid-cols-3">
+                            <TabsTrigger value="easy">Easy</TabsTrigger>
+                            <TabsTrigger value="medium">Medium</TabsTrigger>
+                            <TabsTrigger value="hard">Hard</TabsTrigger>
+                        </TabsList>
+                    </Tabs>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <Switch id="continuous-fire" checked={continuousFire} onCheckedChange={setContinuousFire} />
+                    <Label htmlFor="continuous-fire">Continuous Fire</Label>
+                </div>
+            </div>
+
             <Button size="lg" onClick={resetGame}>Start Mission</Button>
           </motion.div>
         )}
@@ -312,6 +349,7 @@ export default function AstroDefenderPage() {
               isLoading={isLoading.scores || isLoading.ai}
               onRestart={resetGame}
               aiExplanation={difficultyExplanation}
+              difficulty={difficulty}
             />
           )}
         </AnimatePresence>
