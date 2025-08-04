@@ -5,3 +5,7 @@ export interface GameObject {
   width: number;
   height: number;
 }
+
+export interface PowerUp extends GameObject {
+  type: 'health' | 'shield';
+}

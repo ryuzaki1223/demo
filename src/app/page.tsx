@@ -8,7 +8,9 @@ import GameUI from '@/components/game/GameUI';
 import GameOverScreen from '@/components/game/GameOverScreen';
 import { PlayerIcon } from '@/components/icons/PlayerIcon';
 import { EnemyIcon } from '@/components/icons/EnemyIcon';
-import type { GameObject } from '@/types';
+import { HealthIcon } from '@/components/icons/HealthIcon';
+import { ShieldIcon } from '@/components/icons/ShieldIcon';
+import type { GameObject, PowerUp } from '@/types';
 import { signIn, saveScore, getHighScores, HighScore } from '@/lib/firebase';
 import { adjustDifficulty } from '@/ai/flows/dynamic-difficulty-tuning';
 import { useToast } from '@/hooks/use-toast';
@@ -19,12 +21,17 @@ const PLAYER_WIDTH = 50;
 const PLAYER_HEIGHT = 50;
 const ENEMY_WIDTH = 40;
 const ENEMY_HEIGHT = 40;
+const POWERUP_WIDTH = 30;
+const POWERUP_HEIGHT = 30;
 const PLAYER_SPEED = 7;
 const BULLET_SPEED = 10;
 const ENEMY_BULLET_SPEED = 5;
+const POWERUP_SPEED = 3;
 const PLAYER_SHOOT_DELAY = 200;
 const ENEMY_SHOOT_DELAY = 1500;
+const POWERUP_SPAWN_DELAY = 10000;
 const INITIAL_SPAWN_DELAY = 50;
+const MAX_PLAYER_HEALTH = 3;
 
 type GameState = 'menu' | 'playing' | 'gameOver';
 
@@ -35,10 +42,13 @@ export default function AstroDefenderPage() {
 
   // Game state
   const [score, setScore] = useState(0);
+  const [playerHealth, setPlayerHealth] = useState(MAX_PLAYER_HEALTH);
+  const [playerHasShield, setPlayerHasShield] = useState(false);
   const [playerPos, setPlayerPos] = useState({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
   const [enemies, setEnemies] = useState<GameObject[]>([]);
   const [bullets, setBullets] = useState<GameObject[]>([]);
   const [enemyBullets, setEnemyBullets] = useState<GameObject[]>([]);
+  const [powerUps, setPowerUps] = useState<PowerUp[]>([]);
   const [highScores, setHighScores] = useState<HighScore[]>([]);
   const [isLoading, setIsLoading] = useState({ scores: false, ai: false });
   
@@ -50,17 +60,22 @@ export default function AstroDefenderPage() {
   const lastPlayerShotTime = useRef(0);
   const lastEnemySpawnTime = useRef(0);
   const lastEnemyShotTime = useRef(0);
+  const lastPowerUpSpawnTime = useRef(0);
   const gameLoopRef = useRef<number>();
   
   const resetGame = useCallback(() => {
     setScore(0);
+    setPlayerHealth(MAX_PLAYER_HEALTH);
+    setPlayerHasShield(false);
     setPlayerPos({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
     setEnemies([]);
     setBullets([]);
     setEnemyBullets([]);
+    setPowerUps([]);
     lastPlayerShotTime.current = 0;
     lastEnemySpawnTime.current = 0;
     lastEnemyShotTime.current = 0;
+    lastPowerUpSpawnTime.current = 0;
     setGameState('playing');
   }, []);
 
@@ -101,7 +116,7 @@ export default function AstroDefenderPage() {
       .catch(() =>  toast({ variant: "destructive", title: "Error", description: "Could not fetch high scores." }))
       .finally(() => setIsLoading(prev => ({ ...prev, scores: false })));
       
-    adjustDifficulty({ playerScore: score, enemySpawnDelay })
+    adjustDifficulty({ playerScore: score, enemySpawnDelay, playerHealth })
       .then(res => {
         setEnemySpawnDelay(res.adjustedEnemySpawnDelay);
         setDifficultyExplanation(res.explanation);
@@ -109,7 +124,7 @@ export default function AstroDefenderPage() {
       .catch(() => toast({ variant: "destructive", title: "Error", description: "AI difficulty tuner failed." }))
       .finally(() => setIsLoading(prev => ({ ...prev, ai: false })));
 
-  }, [userId, score, enemySpawnDelay, toast]);
+  }, [userId, score, enemySpawnDelay, playerHealth, toast]);
 
   const gameLoop = useCallback(() => {
     if (gameState !== 'playing') return;
@@ -123,7 +138,7 @@ export default function AstroDefenderPage() {
     });
 
     // Player Shooting
-    if (Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
+    if (keysPressed.current[' '] && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
       lastPlayerShotTime.current = Date.now();
       setBullets(b => [...b, { id: Date.now(), x: playerPos.x + PLAYER_WIDTH / 2 - 2.5, y: playerPos.y, width: 5, height: 15 }]);
     }
@@ -132,6 +147,13 @@ export default function AstroDefenderPage() {
     if (Date.now() - lastEnemySpawnTime.current > enemySpawnDelay * 10) {
         lastEnemySpawnTime.current = Date.now();
         setEnemies(e => [...e, { id: Date.now(), x: Math.random() * (GAME_WIDTH - ENEMY_WIDTH), y: -ENEMY_HEIGHT, width: ENEMY_WIDTH, height: ENEMY_HEIGHT }]);
+    }
+    
+    // PowerUp Spawning
+    if (Date.now() - lastPowerUpSpawnTime.current > POWERUP_SPAWN_DELAY) {
+      lastPowerUpSpawnTime.current = Date.now();
+      const type = Math.random() > 0.5 ? 'health' : 'shield';
+      setPowerUps(p => [...p, { id: Date.now(), type, x: Math.random() * (GAME_WIDTH - POWERUP_WIDTH), y: -POWERUP_HEIGHT, width: POWERUP_WIDTH, height: POWERUP_HEIGHT }]);
     }
 
     // Enemy Movement & Shooting
@@ -144,6 +166,7 @@ export default function AstroDefenderPage() {
     setEnemies(e => e.map(en => ({ ...en, y: en.y + 2 })).filter(en => en.y < GAME_HEIGHT));
     setBullets(b => b.map(bu => ({ ...bu, y: bu.y - BULLET_SPEED })).filter(bu => bu.y > -bu.height));
     setEnemyBullets(eb => eb.map(bu => ({ ...bu, y: bu.y + ENEMY_BULLET_SPEED })).filter(bu => bu.y < GAME_HEIGHT));
+    setPowerUps(p => p.map(pu => ({ ...pu, y: pu.y + POWERUP_SPEED })).filter(pu => pu.y < GAME_HEIGHT));
     
     // Collision Detection
     setEnemies(prevEnemies => {
@@ -167,13 +190,23 @@ export default function AstroDefenderPage() {
     });
 
     const playerRect = { ...playerPos, width: PLAYER_WIDTH, height: PLAYER_HEIGHT };
-    
-    let isGameOver = false;
 
+    const handlePlayerHit = () => {
+      if (playerHasShield) {
+        setPlayerHasShield(false);
+        return;
+      }
+      const newHealth = playerHealth - 1;
+      setPlayerHealth(newHealth);
+      if (newHealth <= 0) {
+        handleGameOver();
+      }
+    };
+    
     enemies.forEach(enemy => {
       if (playerRect.x < enemy.x + enemy.width && playerRect.x + playerRect.width > enemy.x &&
           playerRect.y < enemy.y + enemy.height && playerRect.y + playerRect.height > enemy.y) {
-        isGameOver = true;
+        handlePlayerHit();
         setEnemies(e => e.filter(en => en.id !== enemy.id));
       }
     });
@@ -181,17 +214,25 @@ export default function AstroDefenderPage() {
     enemyBullets.forEach(bullet => {
       if (playerRect.x < bullet.x + bullet.width && playerRect.x + playerRect.width > bullet.x &&
           playerRect.y < bullet.y + bullet.height && playerRect.y + playerRect.height > bullet.y) {
-        isGameOver = true;
+        handlePlayerHit();
         setEnemyBullets(eb => eb.filter(b => b.id !== bullet.id));
       }
     });
-   
-    if (isGameOver) {
-      handleGameOver();
-    }
+
+    powerUps.forEach(powerUp => {
+       if (playerRect.x < powerUp.x + powerUp.width && playerRect.x + playerRect.width > powerUp.x &&
+          playerRect.y < powerUp.y + powerUp.height && playerRect.y + playerRect.height > powerUp.y) {
+        if(powerUp.type === 'health') {
+            setPlayerHealth(h => Math.min(MAX_PLAYER_HEALTH, h + 1));
+        } else if (powerUp.type === 'shield') {
+            setPlayerHasShield(true);
+        }
+        setPowerUps(p => p.filter(pu => pu.id !== powerUp.id));
+      }
+    });
 
     gameLoopRef.current = requestAnimationFrame(gameLoop);
-  }, [gameState, playerPos, bullets, enemies, enemyBullets, enemySpawnDelay, handleGameOver]);
+  }, [gameState, playerPos, bullets, enemies, enemyBullets, enemySpawnDelay, handleGameOver, playerHealth, playerHasShield, powerUps]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => { keysPressed.current[e.key] = true; };
@@ -224,7 +265,7 @@ export default function AstroDefenderPage() {
           >
             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">Astro Defender</h1>
             <p className="text-muted-foreground mb-8">The fate of the galaxy is in your hands.</p>
-            <Button size="lg" onClick={() => setGameState('playing')}>Start Mission</Button>
+            <Button size="lg" onClick={resetGame}>Start Mission</Button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -238,9 +279,10 @@ export default function AstroDefenderPage() {
         <AnimatePresence>
         {gameState === 'playing' && (
           <motion.div initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}>
-            <GameUI score={score} />
+            <GameUI score={score} health={playerHealth} hasShield={playerHasShield} maxHealth={MAX_PLAYER_HEALTH} />
             <div style={{ position: 'absolute', left: playerPos.x, top: playerPos.y, width: PLAYER_WIDTH, height: PLAYER_HEIGHT }}>
               <PlayerIcon />
+              {playerHasShield && <div className="absolute inset-[-8px] border-2 border-cyan-400 rounded-full animate-pulse" style={{boxShadow: '0 0 15px cyan'}} />}
             </div>
             {enemies.map(enemy => (
               <div key={enemy.id} style={{ position: 'absolute', left: enemy.x, top: enemy.y, width: enemy.width, height: enemy.height }}>
@@ -252,6 +294,11 @@ export default function AstroDefenderPage() {
             ))}
             {enemyBullets.map(bullet => (
               <div key={bullet.id} className="bg-red-500 rounded-sm" style={{ position: 'absolute', left: bullet.x, top: bullet.y, width: bullet.width, height: bullet.height, boxShadow: '0 0 8px #f00' }} />
+            ))}
+            {powerUps.map(p => (
+              <div key={p.id} style={{ position: 'absolute', left: p.x, top: p.y, width: p.width, height: p.height }}>
+                {p.type === 'health' ? <HealthIcon /> : <ShieldIcon />}
+              </div>
             ))}
           </motion.div>
         )}
