@@ -98,7 +98,7 @@ const PlanetaryBackground = ({ animate, planetColor, ringColor }: { animate: boo
   }, [animate]);
 
   return (
-    <div className="absolute inset-0 w-full h-full bg-slate-900 overflow-hidden flex items-center justify-center">
+    <div className="absolute inset-0 w-full h-full bg-slate-900 overflow-hidden">
       {stars.map(star => (
         <Star key={star.id} x={star.x} y={star.y} size={star.size} opacity={star.opacity} />
       ))}
@@ -108,6 +108,8 @@ const PlanetaryBackground = ({ animate, planetColor, ringColor }: { animate: boo
           className="absolute rounded-full"
           style={{
             top: `${planet.y}%`,
+            left: `${planet.x}%`,
+            transform: 'translateX(-50%)',
             width: `${planet.size}px`,
             height: `${planet.size}px`,
             backgroundColor: planet.color,
