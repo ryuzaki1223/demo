@@ -9,7 +9,8 @@ const firebaseConfig = {
     "storageBucket": "astro-defender-50adb.appspot.com",
     "apiKey": "AIzaSyBgCEuo_JZhNN8Y3puTXUYrrB_3CPpaBu8",
     "authDomain": "astro-defender-50adb.firebaseapp.com",
-    "messagingSenderId": "848187916174"
+    "messagingSenderId": "848187916174",
+    "databaseURL": "https://astro-defender-50adb-default-rtdb.firebaseio.com"
 };
 
 // Initialize Firebase
