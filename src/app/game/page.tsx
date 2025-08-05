@@ -5,6 +5,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import StarfieldBackground from '@/components/game/StarfieldBackground';
+import PlanetaryBackground from '@/components/game/PlanetaryBackground';
+import CloudyBackground from '@/components/game/CloudyBackground';
 import GameUI from '@/components/game/GameUI';
 import GameOverScreen from '@/components/game/GameOverScreen';
 import { PlayerIcon } from '@/components/icons/PlayerIcon';
@@ -56,6 +58,8 @@ const difficultySettings = {
 };
 
 const bossIcons = [BossIcon1, BossIcon2, BossIcon3];
+const backgrounds = [StarfieldBackground, PlanetaryBackground, CloudyBackground];
+
 
 export default function AstroDefenderPage() {
   const [gameState, setGameState] = useState<GameState>('menu');
@@ -408,6 +412,9 @@ export default function AstroDefenderPage() {
   }, [gameState, gameLoop]);
   
   const BossComponent = bossIcons[(bossLevel.current - 1) % bossIcons.length];
+  const backgroundLevel = Math.floor(score / 100);
+  const CurrentBackground = backgrounds[backgroundLevel % backgrounds.length];
+
 
   return (
     <div className="flex flex-col items-center justify-center h-screen bg-background select-none overflow-hidden">
@@ -454,7 +461,7 @@ export default function AstroDefenderPage() {
         className="relative overflow-hidden rounded-lg shadow-2xl shadow-primary/20 border-2 border-primary/50"
         style={{ width: GAME_WIDTH, height: GAME_HEIGHT }}
       >
-        <StarfieldBackground animate={gameState !== 'menu'} />
+        <CurrentBackground animate={gameState !== 'menu'} />
         
         <AnimatePresence>
         {gameState === 'playing' && (
