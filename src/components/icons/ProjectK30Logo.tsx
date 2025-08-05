@@ -2,12 +2,20 @@ export function ProjectK30Logo() {
     return (
         <svg width="450" height="200" viewBox="0 0 450 200" xmlns="http://www.w3.org/2000/svg">
             <defs>
-                <linearGradient id="logo-text-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#80DEEA" />
-                    <stop offset="100%" stopColor="#00BCD4" />
+                <linearGradient id="project-k30-blue-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#00E5FF" />
+                    <stop offset="100%" stopColor="#00AEEF" />
                 </linearGradient>
-                <filter id="logo-text-glow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feDropShadow dx="3" dy="3" stdDeviation="2" floodColor="#1A237E" />
+                <linearGradient id="project-k30-subtitle-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#FFD700" />
+                    <stop offset="100%" stopColor="#FF8C00" />
+                </linearGradient>
+                <filter id="project-k30-glow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
+                    <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                    </feMerge>
                 </filter>
                  <style>
                     {`
@@ -15,36 +23,57 @@ export function ProjectK30Logo() {
                     `}
                 </style>
             </defs>
-            
-            <g transform="skewX(-10) translate(20, 20)">
-                 {/* Shadow/3D effect */}
-                 <text 
+
+            <g transform="translate(0, 20)">
+                {/* Main Title */}
+                <g style={{ filter: 'url(#project-k30-glow)' }}>
+                     <text
+                        x="50%"
+                        y="80"
+                        fontFamily="'Orbitron', sans-serif"
+                        fontSize="80"
+                        fontWeight="900"
+                        fill="white"
+                        stroke="url(#project-k30-blue-grad)"
+                        strokeWidth="5"
+                        strokeLinejoin="round"
+                        textAnchor="middle"
+                        paintOrder="stroke"
+                    >
+                        PROJECT
+                    </text>
+                </g>
+                 <text
+                    x="50%"
+                    y="80"
                     fontFamily="'Orbitron', sans-serif"
-                    fontWeight="900" 
-                    fill="#283593"
+                    fontSize="80"
+                    fontWeight="900"
+                    fill="white"
+                    textAnchor="middle"
                 >
-                    <tspan x="25" y="83">PROJECT</tspan>
-                    <tspan x="100" y="158">K-30</tspan>
+                    PROJECT
                 </text>
 
-                {/* Main Text */}
-                <text 
-                    fontFamily="'Orbitron', sans-serif"
-                    fontWeight="900" 
-                    fill="url(#logo-text-grad)"
-                    stroke="#E1F5FE"
-                    strokeWidth="2"
-                >
-                    <tspan x="20" y="80">PROJECT</tspan>
-                    <tspan x="95" y="155">K-30</tspan>
-                </text>
-
-                {/* Star */}
-                <g transform="translate(300, 100) rotate(15)">
-                     {/* Star Shadow */}
-                    <polygon points="25,0 33,17 50,17 37,28 42,45 25,35 8,45 13,28 0,17 17,17" fill="#F57F17" />
-                    {/* Star Body */}
-                    <polygon points="25,0 33,17 50,17 37,28 42,45 25,35 8,45 13,28 0,17 17,17" fill="#FFC107" stroke="#FFF9C4" strokeWidth="2" transform="translate(-3,-3)" />
+                {/* Subtitle Container */}
+                <g transform="translate(100, 115)">
+                    <path 
+                        d="M 0 12.5 L 12.5 0 H 237.5 L 250 12.5 L 250 37.5 L 237.5 50 H 12.5 L 0 37.5 Z" 
+                        fill="url(#project-k30-subtitle-grad)" 
+                        stroke="black"
+                        strokeWidth="2"
+                    />
+                     <text
+                        x="125"
+                        y="35"
+                        fontFamily="'Orbitron', sans-serif"
+                        fontSize="35"
+                        fontWeight="900"
+                        fill="black"
+                        textAnchor="middle"
+                    >
+                        K-30
+                    </text>
                 </g>
             </g>
         </svg>
