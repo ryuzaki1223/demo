@@ -5,13 +5,13 @@ import { getDatabase, ref, push, set, serverTimestamp, query, orderByChild, limi
 
 // Your web app's Firebase configuration - PLEASE REPLACE WITH YOUR OWN
 const firebaseConfig = {
-    "projectId": "YOUR_PROJECT_ID",
-    "appId": "YOUR_APP_ID",
-    "storageBucket": "YOUR_STORAGE_BUCKET",
-    "apiKey": "YOUR_API_KEY",
-    "authDomain": "YOUR_AUTH_DOMAIN",
-    "messagingSenderId": "YOUR_MESSAGING_SENDER_ID",
-    "databaseURL": "YOUR_DATABASE_URL"
+    apiKey: "your-api-key",
+    authDomain: "astro-defender.firebaseapp.com",
+    databaseURL: "https://astro-defender-default-rtdb.firebaseio.com",
+    projectId: "astro-defender",
+    storageBucket: "astro-defender.appspot.com",
+    messagingSenderId: "your-sender-id",
+    appId: "your-app-id"
 };
 
 // Initialize Firebase
