@@ -14,9 +14,10 @@ interface GameOverScreenProps {
   onRestart: () => void;
   aiExplanation: string;
   difficulty: 'easy' | 'medium' | 'hard';
+  highScores: HighScore[];
 }
 
-const GameOverScreen: React.FC<GameOverScreenProps> = ({ score, isLoading, onRestart, aiExplanation, difficulty }) => {
+const GameOverScreen: React.FC<GameOverScreenProps> = ({ score, isLoading, onRestart, aiExplanation, difficulty, highScores }) => {
   return (
     <motion.div
       initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
@@ -55,3 +56,5 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({ score, isLoading, onRes
 };
 
 export default GameOverScreen;
+
+    

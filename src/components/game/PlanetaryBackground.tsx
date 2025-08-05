@@ -108,7 +108,7 @@ const PlanetaryBackground = ({ animate, planetColor, ringColor }: { animate: boo
           className="absolute rounded-full"
           style={{
             top: `${planet.y}%`,
-            left: `${planet.x}%`,
+            left: '50%',
             transform: 'translateX(-50%)',
             width: `${planet.size}px`,
             height: `${planet.size}px`,
@@ -137,3 +137,5 @@ const PlanetaryBackground = ({ animate, planetColor, ringColor }: { animate: boo
 };
 
 export default PlanetaryBackground;
+
+    
