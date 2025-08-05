@@ -2,15 +2,15 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, signInAnonymously, onAuthStateChanged, User } from 'firebase/auth';
 import { getDatabase, ref, push, set, serverTimestamp, query, orderByChild, limitToLast, get, DataSnapshot } from 'firebase/database';
 
-// Your web app's Firebase configuration
+// Your web app's Firebase configuration - SWITCHED TO A DEMO PROJECT
 const firebaseConfig = {
-    "projectId": "astro-defender-50adb",
-    "appId": "1:848187916174:web:7060662bcd29d9debe6edf",
-    "storageBucket": "astro-defender-50adb.appspot.com",
-    "apiKey": "AIzaSyBgCEuo_JZhNN8Y3puTXUYrrB_3CPpaBu8",
-    "authDomain": "astro-defender-50adb.firebaseapp.com",
-    "messagingSenderId": "848187916174",
-    "databaseURL": "https://astro-defender-50adb-default-rtdb.firebaseio.com"
+    "projectId": "fir-ui-demo-56291",
+    "appId": "1:1085334862223:web:11c34a1e9dce3302a356c9",
+    "storageBucket": "fir-ui-demo-56291.appspot.com",
+    "apiKey": "AIzaSyCXg91gS1u2a1sH5APo_3iQ2J3B5a7nOaU",
+    "authDomain": "fir-ui-demo-56291.firebaseapp.com",
+    "messagingSenderId": "1085334862223",
+    "databaseURL": "https://fir-ui-demo-56291-default-rtdb.firebaseio.com"
 };
 
 // Initialize Firebase
