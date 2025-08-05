@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ProjectK30Logo } from '@/components/icons/ProjectK30Logo';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
-import StarfieldBackground from '@/components/game/StarfieldBackground';
+import UniverseBackground from '@/components/game/UniverseBackground';
 
 export default function SplashPage() {
     const router = useRouter();
@@ -17,7 +17,7 @@ export default function SplashPage() {
 
   return (
     <div className="flex flex-col items-center justify-center h-screen bg-background select-none overflow-hidden">
-      <StarfieldBackground animate={true} />
+      <UniverseBackground animate={true} />
       <AnimatePresence>
         <motion.div
           key="splash"
