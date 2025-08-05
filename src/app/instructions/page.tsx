@@ -87,7 +87,7 @@ export default function WelcomePage() {
       <Card className="w-full max-w-2xl mt-8">
         <CardHeader className="text-center">
           <CardTitle className="text-4xl font-bold font-headline">Instructions & High Scores</CardTitle>
-          <CardDescription>Everything you need to know to become a CK Fighter ace!</CardDescription>
+          <CardDescription>Everything you need to know to become a CK Shooter ace!</CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="instructions" className="w-full">
@@ -132,3 +132,5 @@ export default function WelcomePage() {
     </div>
   );
 }
+
+    
