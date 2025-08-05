@@ -25,10 +25,10 @@ const GAME_WIDTH = 480;
 const GAME_HEIGHT = 640;
 const PLAYER_WIDTH = 50;
 const PLAYER_HEIGHT = 50;
-const ENEMY_WIDTH = 60;
-const ENEMY_HEIGHT = 60;
-const BOSS_WIDTH = 150;
-const BOSS_HEIGHT = 150;
+const ENEMY_WIDTH = 40;
+const ENEMY_HEIGHT = 40;
+const BOSS_WIDTH = 100;
+const BOSS_HEIGHT = 100;
 const POWERUP_WIDTH = 30;
 const POWERUP_HEIGHT = 30;
 const PLAYER_SPEED = 7;
@@ -168,7 +168,7 @@ export default function AstroDefenderPage() {
     });
 
     // Player Shooting
-    if (keysPressed.current[' '] && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
+    if (keysPressed.current['mouse2'] && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
       lastPlayerShotTime.current = Date.now();
       setBullets(b => [...b, { id: Date.now(), x: playerPos.x + PLAYER_WIDTH / 2 - 2.5, y: playerPos.y, width: 5, height: 20 }]);
     }
@@ -252,7 +252,7 @@ export default function AstroDefenderPage() {
           return collision;
         });
         if (hit) {
-          setScore(s => s + 2);
+          setScore(s => s + 1);
         }
         return !hit;
       });
@@ -342,6 +342,28 @@ export default function AstroDefenderPage() {
     const handleKeyUp = (e: KeyboardEvent) => { keysPressed.current[e.key] = false; };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    
+    const handleMouseDown = (e: MouseEvent) => {
+      if (e.button === 2) {
+        e.preventDefault();
+        keysPressed.current['mouse2'] = true;
+      }
+    };
+    const handleMouseUp = (e: MouseEvent) => {
+      if (e.button === 2) {
+        keysPressed.current['mouse2'] = false;
+      }
+    };
+    const handleContextMenu = (e: MouseEvent) => e.preventDefault();
+    
+    // We only want mouse events on the game container itself
+    const gameContainer = document.getElementById('game-container');
+    if (gameContainer) {
+      gameContainer.addEventListener('mousedown', handleMouseDown);
+      gameContainer.addEventListener('mouseup', handleMouseUp);
+      gameContainer.addEventListener('contextmenu', handleContextMenu);
+    }
+
 
     if (gameState === 'playing') {
       gameLoopRef.current = requestAnimationFrame(gameLoop);
@@ -350,6 +372,11 @@ export default function AstroDefenderPage() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      if (gameContainer) {
+        gameContainer.removeEventListener('mousedown', handleMouseDown);
+        gameContainer.removeEventListener('mouseup', handleMouseUp);
+        gameContainer.removeEventListener('contextmenu', handleContextMenu);
+      }
       if (gameLoopRef.current) {
         cancelAnimationFrame(gameLoopRef.current);
       }
@@ -369,7 +396,7 @@ export default function AstroDefenderPage() {
           >
             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Fighter</h1>
             <p className="text-muted-foreground mb-4 max-w-sm">
-              Use the <kbd>Arrow Keys</kbd> to move your ship. Press <kbd>Spacebar</kbd> to shoot.
+              Use <kbd>Arrow Keys</kbd> to move. <kbd>Right-click</kbd> to shoot.
               <br />
               Survive the asteroid field and defeat the boss that appears at 1000 points!
             </p>
@@ -397,6 +424,7 @@ export default function AstroDefenderPage() {
       </AnimatePresence>
 
       <div
+        id="game-container"
         className="relative overflow-hidden rounded-lg shadow-2xl shadow-primary/20 border-2 border-primary/50"
         style={{ width: GAME_WIDTH, height: GAME_HEIGHT }}
       >
