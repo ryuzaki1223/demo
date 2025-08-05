@@ -250,7 +250,7 @@ export default function AstroDefenderPage() {
           return collision;
         });
         if (hit) {
-          setScore(s => s + 5);
+          setScore(s => s + 2);
         }
         return !hit;
       });
