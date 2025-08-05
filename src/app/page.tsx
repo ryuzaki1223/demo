@@ -1,508 +1,138 @@
 
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from '@/components/ui/button';
-import StarfieldBackground from '@/components/game/StarfieldBackground';
-import GameUI from '@/components/game/GameUI';
-import GameOverScreen from '@/components/game/GameOverScreen';
-import { PlayerIcon } from '@/components/icons/PlayerIcon';
-import { EnemyIcon } from '@/components/icons/EnemyIcon';
-import { BossIcon1 } from '@/components/icons/BossIcon';
-import { BossIcon2 } from '@/components/icons/BossIcon2';
-import { BossIcon3 } from '@/components/icons/BossIcon3';
-import { HealthIcon } from '@/components/icons/HealthIcon';
-import { ShieldIcon } from '@/components/icons/ShieldIcon';
-import type { GameObject, PowerUp, Enemy } from '@/types';
-import { signIn, saveScore, getHighScores, HighScore } from '@/lib/firebase';
-import { adjustDifficulty } from '@/ai/flows/dynamic-difficulty-tuning';
-import { useToast } from '@/hooks/use-toast';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Progress } from '@/components/ui/progress';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { getHighScores, HighScore } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2, ArrowLeft, Mouse, Move, Zap, Shield, Heart } from 'lucide-react';
 import { CKFighterLogo } from '@/components/icons/CKFighterLogo';
 
-
-const GAME_WIDTH = 480;
-const GAME_HEIGHT = 640;
-const PLAYER_WIDTH = 50;
-const PLAYER_HEIGHT = 50;
-const ENEMY_WIDTH = 50;
-const ENEMY_HEIGHT = 50;
-const BOSS_WIDTH = 80;
-const BOSS_HEIGHT = 80;
-const POWERUP_WIDTH = 30;
-const POWERUP_HEIGHT = 30;
-const PLAYER_SPEED = 7;
-const BULLET_SPEED = 10;
-const ENEMY_BULLET_SPEED = 5;
-const POWERUP_SPEED = 3;
-const PLAYER_SHOOT_DELAY = 300; 
-const ENEMY_SHOOT_DELAY = 1500;
-const BOSS_SHOOT_DELAY = 800;
-const POWERUP_SPAWN_DELAY = 10000;
-const MAX_PLAYER_HEALTH = 3;
-const BOSS_SPAWN_INTERVAL = 100;
-const SHIELD_DURATION = 10000;
-
-type GameState = 'splash' | 'menu' | 'playing' | 'gameOver';
 type Difficulty = 'easy' | 'medium' | 'hard';
 
-const difficultySettings = {
-  easy: { initialSpawnDelay: 120, minSpawnDelay: 70, maxSpawnDelay: 150, enemySpeed: 3 },
-  medium: { initialSpawnDelay: 100, minSpawnDelay: 50, maxSpawnDelay: 120, enemySpeed: 4 },
-  hard: { initialSpawnDelay: 80, minSpawnDelay: 30, maxSpawnDelay: 100, enemySpeed: 5 },
-};
-
-const bossIcons = [BossIcon1, BossIcon2, BossIcon3];
-
-export default function AstroDefenderPage() {
-  const [gameState, setGameState] = useState<GameState>('splash');
-  const [userId, setUserId] = useState<string | null>(null);
+export default function WelcomePage() {
+  const [scores, setScores] = useState<Record<Difficulty, HighScore[]>>({
+    easy: [],
+    medium: [],
+    hard: [],
+  });
+  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
-  
-  const [score, setScore] = useState(0);
-  const [playerHealth, setPlayerHealth] = useState(MAX_PLAYER_HEALTH);
-  const [playerHasShield, setPlayerHasShield] = useState(false);
-  const [playerPos, setPlayerPos] = useState({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
-  const [enemies, setEnemies] = useState<Enemy[]>([]);
-  const [bullets, setBullets] = useState<GameObject[]>([]);
-  const [enemyBullets, setEnemyBullets] = useState<GameObject[]>([]);
-  const [powerUps, setPowerUps] = useState<PowerUp[]>([]);
-  const [highScores, setHighScores] = useState<HighScore[]>([]);
-  const [isLoading, setIsLoading] = useState({ scores: false, ai: false });
-  const [boss, setBoss] = useState<Enemy | null>(null);
-  const bossLevel = useRef(1);
-  
-  const [enemySpawnDelay, setEnemySpawnDelay] = useState(difficultySettings.medium.initialSpawnDelay);
-  const [difficultyExplanation, setDifficultyExplanation] = useState("");
-
-  const keysPressed = useRef<Record<string, boolean>>({});
-  const lastPlayerShotTime = useRef(0);
-  const lastEnemySpawnTime = useRef(0);
-  const lastEnemyShotTime = useRef(0);
-  const lastBossShotTime = useRef(0);
-  const lastPowerUpSpawnTime = useRef(0);
-  const shieldTimeoutRef = useRef<NodeJS.Timeout>();
-  const gameLoopRef = useRef<number>();
-
   useEffect(() => {
-    if (gameState === 'splash') {
-      const timer = setTimeout(() => {
-        setGameState('menu');
-      }, 2500);
-      return () => clearTimeout(timer);
-    }
-  }, [gameState]);
-  
-  const resetGame = useCallback(() => {
-    setScore(0);
-    setPlayerHealth(MAX_PLAYER_HEALTH);
-    setPlayerHasShield(false);
-    if (shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
-    setPlayerPos({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
-    setEnemies([]);
-    setBullets([]);
-    setEnemyBullets([]);
-    setPowerUps([]);
-    setBoss(null);
-    bossLevel.current = 1;
-    setEnemySpawnDelay(difficultySettings[difficulty].initialSpawnDelay);
-    lastPlayerShotTime.current = 0;
-    lastEnemySpawnTime.current = 0;
-    lastEnemyShotTime.current = 0;
-    lastPowerUpSpawnTime.current = 0;
-    setGameState('playing');
-  }, [difficulty]);
-
-  useEffect(() => {
-    const handleSignIn = async () => {
+    const fetchScores = async () => {
+      setIsLoading(true);
       try {
-        const user = await signIn();
-        if (user) {
-          setUserId(user.uid);
-        }
+        const [easyScores, mediumScores, hardScores] = await Promise.all([
+          getHighScores('easy'),
+          getHighScores('medium'),
+          getHighScores('hard'),
+        ]);
+        setScores({
+          easy: easyScores,
+          medium: mediumScores,
+          hard: hardScores,
+        });
       } catch (error) {
         toast({
-          variant: "destructive",
-          title: "Firebase Auth Error",
-          description: "Could not sign in anonymously. High scores will not be saved.",
+          variant: 'destructive',
+          title: 'Error',
+          description: 'Could not fetch high scores.',
         });
+      } finally {
+        setIsLoading(false);
       }
     };
-    handleSignIn();
+    fetchScores();
   }, [toast]);
-  
-  const handleGameOver = useCallback(async () => {
-    setGameState('gameOver');
-    if (shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
-    if (!userId) {
-       toast({
-          variant: "destructive",
-          title: "Not Signed In",
-          description: "Cannot save score.",
-        });
-    } else {
-       saveScore(userId, score, difficulty);
+
+  const renderScoreTable = (difficulty: Difficulty) => {
+    if (isLoading) {
+      return (
+        <div className="flex justify-center items-center h-48">
+          <Loader2 className="animate-spin" size={32} />
+        </div>
+      );
     }
-   
-    setIsLoading({ scores: true, ai: true });
-    
-    getHighScores(difficulty)
-      .then(setHighScores)
-      .catch(() =>  toast({ variant: "destructive", title: "Error", description: "Could not fetch high scores." }))
-      .finally(() => setIsLoading(prev => ({ ...prev, scores: false })));
-      
-    const { minSpawnDelay, maxSpawnDelay } = difficultySettings[difficulty];
-    adjustDifficulty({ playerScore: score, enemySpawnDelay, playerHealth, minSpawnDelay, maxSpawnDelay })
-      .then(res => {
-        setEnemySpawnDelay(res.adjustedEnemySpawnDelay);
-        setDifficultyExplanation(res.explanation);
-      })
-      .catch(() => toast({ variant: "destructive", title: "Error", description: "AI difficulty tuner failed." }))
-      .finally(() => setIsLoading(prev => ({ ...prev, ai: false })));
-
-  }, [userId, score, enemySpawnDelay, playerHealth, toast, difficulty]);
-
-  const gameLoop = useCallback(() => {
-    if (gameState !== 'playing') return;
-
-    // Player Movement
-    setPlayerPos(prev => {
-      let newX = prev.x;
-      if (keysPressed.current['ArrowLeft']) newX -= PLAYER_SPEED;
-      if (keysPressed.current['ArrowRight']) newX += PLAYER_SPEED;
-      return { ...prev, x: Math.max(0, Math.min(GAME_WIDTH - PLAYER_WIDTH, newX)) };
-    });
-
-    // Player Shooting
-    if (keysPressed.current['mouse0'] && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
-      lastPlayerShotTime.current = Date.now();
-      setBullets(b => [...b, { id: Date.now(), x: playerPos.x + PLAYER_WIDTH / 2 - 2.5, y: playerPos.y, width: 5, height: 20 }]);
+    if (scores[difficulty].length === 0) {
+        return <p className="text-muted-foreground text-center py-8">No scores recorded for this difficulty yet.</p>
     }
-    
-    // Enemy Spawning
-    if (!boss && Date.now() - lastEnemySpawnTime.current > enemySpawnDelay * 10) {
-        lastEnemySpawnTime.current = Date.now();
-        const yPos = -ENEMY_HEIGHT - Math.random() * 200; // spawn further up
-        setEnemies(e => [...e, { id: Date.now(), x: Math.random() * (GAME_WIDTH - ENEMY_WIDTH), y: yPos, width: ENEMY_WIDTH, height: ENEMY_HEIGHT, type: 'asteroid' }]);
-    }
-     // Boss Spawning
-    if (!boss && score > 0 && score >= bossLevel.current * BOSS_SPAWN_INTERVAL) {
-        setEnemies([]);
-        setPlayerPos({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
-        const bossHealth = (3 * MAX_PLAYER_HEALTH) * bossLevel.current;
-        setBoss({
-            id: Date.now(),
-            x: GAME_WIDTH / 2 - BOSS_WIDTH / 2,
-            y: -BOSS_HEIGHT,
-            width: BOSS_WIDTH,
-            height: BOSS_HEIGHT,
-            health: bossHealth,
-            maxHealth: bossHealth,
-            type: 'boss',
-        });
-    }
-    
-    // PowerUp Spawning
-    if (Date.now() - lastPowerUpSpawnTime.current > POWERUP_SPAWN_DELAY) {
-      lastPowerUpSpawnTime.current = Date.now();
-      const type = Math.random() > 0.5 ? 'health' : 'shield';
-      setPowerUps(p => [...p, { id: Date.now(), type, x: Math.random() * (GAME_WIDTH - POWERUP_WIDTH), y: -POWERUP_HEIGHT, width: POWERUP_WIDTH, height: POWERUP_HEIGHT }]);
-    }
-
-    // Enemy Movement & Shooting
-    if (Date.now() - lastEnemyShotTime.current > ENEMY_SHOOT_DELAY && enemies.length > 0) {
-      lastEnemyShotTime.current = Date.now();
-      const randomEnemy = enemies[Math.floor(Math.random() * enemies.length)];
-      if(randomEnemy.y > 0) {
-         setEnemyBullets(eb => [...eb, { id: Date.now(), x: randomEnemy.x + ENEMY_WIDTH / 2 - 2.5, y: randomEnemy.y + ENEMY_HEIGHT, width: 5, height: 25 }]);
-      }
-    }
-
-    setBoss(b => {
-        if (!b) return null;
-        let newX = b.x;
-        if (!b.vx) b.vx = 2;
-        newX += b.vx;
-        if (newX <= 0 || newX >= GAME_WIDTH - b.width) {
-            b.vx *= -1;
-        }
-        let newY = b.y < 50 ? b.y + 1 : 50;
-        
-        if (Date.now() - lastBossShotTime.current > BOSS_SHOOT_DELAY) {
-            lastBossShotTime.current = Date.now();
-            setEnemyBullets(eb => [...eb, { id: Date.now(), x: b.x + b.width / 2 - 2.5, y: b.y + b.height, width: 5, height: 25 }]);
-        }
-
-        return { ...b, x: newX, y: newY };
-    });
-    
-    setEnemies(e => e.map(en => ({ ...en, y: en.y + difficultySettings[difficulty].enemySpeed })).filter(en => en.y < GAME_HEIGHT));
-    setBullets(b => b.map(bu => ({ ...bu, y: bu.y - BULLET_SPEED })).filter(bu => bu.y > -bu.height));
-    setEnemyBullets(eb => eb.map(bu => ({ ...bu, y: bu.y + ENEMY_BULLET_SPEED })).filter(bu => bu.y < GAME_HEIGHT));
-    setPowerUps(p => p.map(pu => ({ ...pu, y: pu.y + POWERUP_SPEED })).filter(pu => pu.y < GAME_HEIGHT));
-    
-    // Collision Detection
-    const newBullets: GameObject[] = [];
-
-    setEnemies(prevEnemies => {
-      return prevEnemies.filter(enemy => {
-        const hit = bullets.some(bullet => {
-          const collision = bullet.x < enemy.x + enemy.width &&
-            bullet.x + bullet.width > enemy.x &&
-            bullet.y < enemy.y + enemy.height &&
-            bullet.y + bullet.height > enemy.y;
-          if (collision) newBullets.push(bullet);
-          return collision;
-        });
-        if (hit) {
-          setScore(s => s + 2);
-        }
-        return !hit;
-      });
-    });
-
-    if (boss) {
-        bullets.forEach(bullet => {
-            const collision = bullet.x < boss.x + boss.width &&
-                bullet.x + bullet.width > boss.x &&
-                bullet.y < boss.y + boss.height &&
-                bullet.y + bullet.height > boss.y;
-            
-            if (collision) {
-                newBullets.push(bullet);
-                setBoss(b => {
-                    if (!b) return null;
-                    const newHealth = (b.health || 0) - 1;
-                    if (newHealth <= 0) {
-                        setScore(s => s + 100);
-                        bossLevel.current += 1;
-                        return null;
-                    }
-                    return { ...b, health: newHealth };
-                });
-            }
-        });
-    }
-
-
-    setBullets(b => b.filter(bu => !newBullets.find(nb => nb.id === bu.id)));
-
-    const playerRect = { ...playerPos, width: PLAYER_WIDTH, height: PLAYER_HEIGHT };
-
-    const handlePlayerHit = () => {
-      if (playerHasShield) {
-        setPlayerHasShield(false);
-        if(shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
-        return;
-      }
-      const newHealth = playerHealth - 1;
-      setPlayerHealth(newHealth);
-      if (newHealth <= 0) {
-        handleGameOver();
-      }
-    };
-    
-    const allThreats = [...enemies, ...(boss ? [boss] : [])];
-    allThreats.forEach(threat => {
-      if (playerRect.x < threat.x + threat.width && playerRect.x + playerRect.width > threat.x &&
-          playerRect.y < threat.y + threat.height && playerRect.y + playerRect.height > threat.y) {
-        handlePlayerHit();
-        if (threat.type === 'asteroid') {
-          setEnemies(e => e.filter(en => en.id !== threat.id));
-        }
-      }
-    });
-
-    enemyBullets.forEach(bullet => {
-      if (playerRect.x < bullet.x + bullet.width && playerRect.x + playerRect.width > bullet.x &&
-          playerRect.y < bullet.y + bullet.height && playerRect.y + playerRect.height > bullet.y) {
-        handlePlayerHit();
-        setEnemyBullets(eb => eb.filter(b => b.id !== bullet.id));
-      }
-    });
-
-    powerUps.forEach(powerUp => {
-       if (playerRect.x < powerUp.x + powerUp.width && playerRect.x + playerRect.width > powerUp.x &&
-          playerRect.y < powerUp.y + powerUp.height && playerRect.y + playerRect.height > powerUp.y) {
-        if(powerUp.type === 'health') {
-            setPlayerHealth(h => Math.min(MAX_PLAYER_HEALTH, h + 1));
-        } else if (powerUp.type === 'shield') {
-            setPlayerHasShield(true);
-            if(shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
-            shieldTimeoutRef.current = setTimeout(() => {
-                setPlayerHasShield(false);
-            }, SHIELD_DURATION);
-        }
-        setPowerUps(p => p.filter(pu => pu.id !== powerUp.id));
-      }
-    });
-
-    gameLoopRef.current = requestAnimationFrame(gameLoop);
-  }, [gameState, playerPos, bullets, enemies, enemyBullets, enemySpawnDelay, handleGameOver, playerHealth, playerHasShield, powerUps, difficulty, boss, score]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => { keysPressed.current[e.key] = true; };
-    const handleKeyUp = (e: KeyboardEvent) => { keysPressed.current[e.key] = false; };
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    
-    const handleMouseDown = (e: MouseEvent) => {
-      if (e.button === 0) {
-        keysPressed.current['mouse0'] = true;
-      }
-    };
-    const handleMouseUp = (e: MouseEvent) => {
-      if (e.button === 0) {
-        keysPressed.current['mouse0'] = false;
-      }
-    };
-    
-    const gameContainer = document.getElementById('game-container');
-    if (gameContainer) {
-      gameContainer.addEventListener('mousedown', handleMouseDown);
-      gameContainer.addEventListener('mouseup', handleMouseUp);
-    }
-
-
-    if (gameState === 'playing') {
-      gameLoopRef.current = requestAnimationFrame(gameLoop);
-    }
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-      if (gameContainer) {
-        gameContainer.removeEventListener('mousedown', handleMouseDown);
-        gameContainer.removeEventListener('mouseup', handleMouseUp);
-      }
-      if (gameLoopRef.current) {
-        cancelAnimationFrame(gameLoopRef.current);
-      }
-      if(shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
-    };
-  }, [gameState, gameLoop]);
-  
-  const BossComponent = bossIcons[(bossLevel.current - 1) % bossIcons.length];
+    return (
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-[80px] text-center">Rank</TableHead>
+            <TableHead>Player</TableHead>
+            <TableHead className="text-right">Score</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {scores[difficulty].map((hs, index) => (
+            <TableRow key={hs.id}>
+              <TableCell className="font-medium text-center">{index + 1}</TableCell>
+              <TableCell>{hs.name}</TableCell>
+              <TableCell className="text-right">{hs.score}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
+  }
 
   return (
-    <div className="flex flex-col items-center justify-center h-screen bg-background select-none">
-      <AnimatePresence>
-        {gameState === 'splash' && (
-          <motion.div
-            key="splash"
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.5, transition: { duration: 0.5 } }}
-            className="absolute z-20 flex items-center justify-center w-full h-full"
-            transition={{ duration: 1, ease: "easeInOut" }}
-          >
-            <CKFighterLogo />
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
+       <div className="absolute top-8">
+         <CKFighterLogo />
+       </div>
+      <Card className="w-full max-w-2xl mt-32">
+        <CardHeader className="text-center">
+          <CardTitle className="text-4xl font-bold font-headline">Instructions & High Scores</CardTitle>
+          <CardDescription>Everything you need to know to become a CK Fighter ace!</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="instructions" className="w-full">
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="instructions">How to Play</TabsTrigger>
+              <TabsTrigger value="easy">Easy Scores</TabsTrigger>
+              <TabsTrigger value="medium">Medium Scores</TabsTrigger>
+              <TabsTrigger value="hard">Hard Scores</TabsTrigger>
+            </TabsList>
+            <TabsContent value="instructions" className="mt-4 p-4 border rounded-md">
+                <h3 className="text-xl font-bold mb-4">Objective</h3>
+                <p className="text-muted-foreground mb-6">Survive the asteroid field for as long as possible, destroy enemies, and defeat the powerful bosses that appear at every 100 points to achieve the highest score!</p>
+                
+                <h3 className="text-xl font-bold mb-4">Controls</h3>
+                <ul className="space-y-3 text-muted-foreground">
+                    <li className="flex items-center gap-3"><Move className="text-primary"/> Use the <kbd>Arrow Keys</kbd> on your keyboard to move your ship left and right.</li>
+                    <li className="flex items-center gap-3"><Mouse className="text-primary"/> <kbd>Left-click</kbd> your mouse to fire your ship's laser cannons.</li>
+                </ul>
 
-      <AnimatePresence>
-        {gameState === 'menu' && (
-          <motion.div
-            key="menu"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1, transition: { delay: 0.5 } }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            className="flex flex-col items-center text-center z-10 p-8 bg-card/50 backdrop-blur-sm rounded-xl shadow-2xl"
-          >
-             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Fighter</h1>
-            <p className="text-muted-foreground mb-4 max-w-sm">
-              Use <kbd>Arrow Keys</kbd> to move. <kbd>Left-click</kbd> to shoot.
-              <br />
-              Survive the asteroid field and defeat the boss that appears every 100 points!
-            </p>
-            
-            <div className="flex flex-col gap-4 mb-6">
-                <div>
-                    <Label className="mb-2 block">Difficulty</Label>
-                    <Tabs defaultValue={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)} className="w-full">
-                        <TabsList className="grid w-full grid-cols-3">
-                            <TabsTrigger value="easy">Easy</TabsTrigger>
-                            <TabsTrigger value="medium">Medium</TabsTrigger>
-                            <TabsTrigger value="hard">Hard</TabsTrigger>
-                        </TabsList>
-                    </Tabs>
-                </div>
-            </div>
-            <div className="flex gap-4">
-              <Button size="lg" onClick={resetGame}>Start Mission</Button>
-              <Link href="/instructions" passHref>
-                <Button size="lg" variant="secondary">Instructions</Button>
-              </Link>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                <h3 className="text-xl font-bold mt-6 mb-4">Power-Ups</h3>
+                 <ul className="space-y-3 text-muted-foreground">
+                    <li className="flex items-center gap-3"><Heart className="text-red-500"/> The Health pack restores one point of health.</li>
+                    <li className="flex items-center gap-3"><Shield className="text-cyan-400"/> The Shield protects you from a single hit. Lasts for 10 seconds.</li>
+                </ul>
 
-      <div
-        id="game-container"
-        className="relative overflow-hidden rounded-lg shadow-2xl shadow-primary/20 border-2 border-primary/50"
-        style={{ width: GAME_WIDTH, height: GAME_HEIGHT }}
-      >
-        <StarfieldBackground animate={gameState !== 'menu'} />
-        
-        <AnimatePresence>
-        {gameState === 'playing' && (
-          <motion.div initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}>
-            <GameUI score={score} health={playerHealth} hasShield={playerHasShield} maxHealth={MAX_PLAYER_HEALTH} />
-            <div style={{ position: 'absolute', left: playerPos.x, top: playerPos.y, width: PLAYER_WIDTH, height: PLAYER_HEIGHT }}>
-              <PlayerIcon />
-              {playerHasShield && <div className="absolute inset-[-8px] border-2 border-cyan-400 rounded-full animate-pulse" style={{boxShadow: '0 0 15px cyan'}} />}
-            </div>
-            {boss && (
-                <div key={boss.id} style={{ position: 'absolute', left: boss.x, top: boss.y, width: boss.width, height: boss.height }}>
-                    <BossComponent />
-                    {boss.health !== undefined && boss.maxHealth !== undefined && (
-                        <div className="absolute -top-6 w-full">
-                           <Progress value={(boss.health / boss.maxHealth) * 100} className="h-2" />
-                        </div>
-                    )}
-                </div>
-            )}
-            {enemies.map(enemy => (
-              <div key={enemy.id} style={{ position: 'absolute', left: enemy.x, top: enemy.y, width: enemy.width, height: enemy.height }}>
-                <EnemyIcon />
-              </div>
-            ))}
-            {bullets.map(bullet => (
-              <div key={bullet.id} className="bg-primary-foreground rounded-full" style={{ position: 'absolute', left: bullet.x, top: bullet.y, width: bullet.width, height: bullet.height, boxShadow: '0 0 10px hsl(var(--primary)), 0 0 20px hsl(var(--primary))' }} />
-            ))}
-            {enemyBullets.map(bullet => (
-              <div key={bullet.id} className="bg-destructive rounded-sm" style={{ position: 'absolute', left: bullet.x, top: bullet.y, width: bullet.width, height: bullet.height, boxShadow: '0 0 8px hsl(var(--destructive))' }} />
-            ))}
-            {powerUps.map(p => (
-              <div key={p.id} style={{ position: 'absolute', left: p.x, top: p.y, width: p.width, height: p.height }}>
-                {p.type === 'health' ? <HealthIcon /> : <ShieldIcon />}
-              </div>
-            ))}
-          </motion.div>
-        )}
-        </AnimatePresence>
+                <h3 className="text-xl font-bold mt-6 mb-4">The Boss</h3>
+                 <ul className="space-y-3 text-muted-foreground">
+                    <li className="flex items-center gap-3"><Zap className="text-yellow-400"/> A powerful boss will appear every 100 points.</li>
+                     <li className="flex items-center gap-3"><Zap className="text-yellow-400"/> Each boss is stronger than the last. Defeat it to earn a massive score bonus!</li>
+                </ul>
 
-        <AnimatePresence>
-          {gameState === 'gameOver' && (
-             <GameOverScreen
-              score={score}
-              highScores={highScores}
-              isLoading={isLoading.scores || isLoading.ai}
-              onRestart={resetGame}
-              aiExplanation={difficultyExplanation}
-              difficulty={difficulty}
-            />
-          )}
-        </AnimatePresence>
-      </div>
+            </TabsContent>
+            <TabsContent value="easy">{renderScoreTable('easy')}</TabsContent>
+            <TabsContent value="medium">{renderScoreTable('medium')}</TabsContent>
+            <TabsContent value="hard">{renderScoreTable('hard')}</TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+      <Link href="/game" passHref className="mt-6">
+        <Button size="lg" variant="default">Start Mission</Button>
+      </Link>
     </div>
   );
 }
