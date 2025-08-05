@@ -33,7 +33,7 @@ const PLAYER_SPEED = 7;
 const BULLET_SPEED = 10;
 const ENEMY_BULLET_SPEED = 5;
 const POWERUP_SPEED = 3;
-const PLAYER_SHOOT_DELAY = 100;
+const PLAYER_SHOOT_DELAY = 300; // Slower, more distinct shots
 const ENEMY_SHOOT_DELAY = 1500;
 const BOSS_SHOOT_DELAY = 800;
 const POWERUP_SPAWN_DELAY = 10000;
@@ -366,7 +366,11 @@ export default function AstroDefenderPage() {
             className="flex flex-col items-center text-center z-10 p-8 bg-card/50 backdrop-blur-sm rounded-xl shadow-2xl"
           >
             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Fighter</h1>
-            <p className="text-muted-foreground mb-4 max-w-sm">Use the Arrow Keys to move your ship. Press Spacebar to shoot. Survive the asteroid field and defeat the bosses!</p>
+            <p className="text-muted-foreground mb-4 max-w-sm">
+              Use the <kbd>Arrow Keys</kbd> to move your ship. Press <kbd>Spacebar</kbd> to shoot.
+              <br />
+              Survive the asteroid field and defeat the boss that appears at 1000 points!
+            </p>
             
             <div className="flex flex-col gap-4 mb-6">
                 <div>
@@ -446,3 +450,5 @@ export default function AstroDefenderPage() {
     </div>
   );
 }
+
+    
