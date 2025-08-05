@@ -18,6 +18,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from '@/components/ui/progress';
+import Link from 'next/link';
+
 
 const GAME_WIDTH = 480;
 const GAME_HEIGHT = 640;
@@ -384,8 +386,12 @@ export default function AstroDefenderPage() {
                     </Tabs>
                 </div>
             </div>
-
-            <Button size="lg" onClick={resetGame}>Start Mission</Button>
+            <div className="flex gap-4">
+              <Button size="lg" onClick={resetGame}>Start Mission</Button>
+              <Link href="/high-scores" passHref>
+                <Button size="lg" variant="secondary">High Scores</Button>
+              </Link>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -450,5 +456,3 @@ export default function AstroDefenderPage() {
     </div>
   );
 }
-
-    
