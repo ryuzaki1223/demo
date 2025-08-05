@@ -3,8 +3,8 @@ export function BossIcon3() {
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
             <defs>
                 <radialGradient id="boss3-body-grad" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="#E65100" />
-                    <stop offset="100%" stopColor="#FFB74D" />
+                    <stop offset="0%" stopColor="#BF360C" />
+                    <stop offset="100%" stopColor="#FF7043" />
                 </radialGradient>
                  <filter id="boss3-glow">
                     <feGaussianBlur stdDeviation="4" result="coloredBlur" />
@@ -15,10 +15,15 @@ export function BossIcon3() {
                 </filter>
             </defs>
             <g style={{ filter: 'url(#boss3-glow)' }}>
-                <polygon points="50,5 95,40 80,95 20,95 5,40" fill="url(#boss3-body-grad)" stroke="#FFE0B2" strokeWidth="2"/>
-                <polygon points="50,25 65,45 35,45" fill="hsl(var(--accent))" stroke="#FFCC80" strokeWidth="1.5" />
-                <rect x="10" y="80" width="15" height="15" fill="#E65100" transform="rotate(-15 17.5 87.5)" />
-                <rect x="75" y="80" width="15" height="15" fill="#E65100" transform="rotate(15 82.5 87.5)" />
+                {/* Heavy plating */}
+                <rect x="15" y="15" width="70" height="70" rx="10" fill="url(#boss3-body-grad)" stroke="#FFCCBC" strokeWidth="2"/>
+                {/* Wings */}
+                <path d="M15 25 L -5 40 L 15 55 Z" fill="#D84315" stroke="#FFAB91" strokeWidth="1.5"/>
+                <path d="M85 25 L 105 40 L 85 55 Z" fill="#D84315" stroke="#FFAB91" strokeWidth="1.5"/>
+                 {/* Central cannon */}
+                <rect x="40" y="5" width="20" height="30" fill="#BF360C" />
+                <circle cx="50" cy="45" r="12" fill="hsl(var(--accent))" stroke="#FFE0B2" strokeWidth="2" />
+                
             </g>
         </svg>
     );
