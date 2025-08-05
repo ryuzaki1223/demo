@@ -314,16 +314,19 @@ export default function AstroDefenderPage() {
       }
     };
     
-    const allThreats = [...enemies, ...(boss ? [boss] : [])];
-    allThreats.forEach(threat => {
-      if (playerRect.x < threat.x + threat.width && playerRect.x + playerRect.width > threat.x &&
-          playerRect.y < threat.y + threat.height && playerRect.y + playerRect.height > threat.y) {
+    enemies.forEach(enemy => {
+      if (playerRect.x < enemy.x + enemy.width && playerRect.x + playerRect.width > enemy.x &&
+          playerRect.y < enemy.y + enemy.height && playerRect.y + playerRect.height > enemy.y) {
         handlePlayerHit();
-        if (threat.type === 'asteroid') {
-          setEnemies(e => e.filter(en => en.id !== threat.id));
-        }
+        setEnemies(e => e.filter(en => en.id !== enemy.id));
       }
     });
+
+    if (boss && playerRect.x < boss.x + boss.width && playerRect.x + playerRect.width > boss.x &&
+        playerRect.y < boss.y + boss.height && playerRect.y + playerRect.height > boss.y) {
+        // No health lost on boss collision, it's just a pusher
+    }
+
 
     enemyBullets.forEach(bullet => {
       if (playerRect.x < bullet.x + bullet.width && playerRect.x + playerRect.width > bullet.x &&
