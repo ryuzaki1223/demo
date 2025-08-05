@@ -10,7 +10,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { getHighScores, HighScore } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, Mouse, Move, Zap, Shield, Heart } from 'lucide-react';
-import { CKGamingLogo } from '@/components/icons/CKGamingLogo';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -85,10 +84,7 @@ export default function WelcomePage() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
-       <Link href="/" className="absolute top-8">
-         <CKGamingLogo />
-       </Link>
-      <Card className="w-full max-w-2xl mt-32">
+      <Card className="w-full max-w-2xl mt-8">
         <CardHeader className="text-center">
           <CardTitle className="text-4xl font-bold font-headline">Instructions & High Scores</CardTitle>
           <CardDescription>Everything you need to know to become a CK Fighter ace!</CardDescription>
