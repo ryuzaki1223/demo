@@ -1,74 +1,51 @@
 export function ProjectK30Logo() {
     return (
-        <svg width="400" height="150" viewBox="0 0 400 150" xmlns="http://www.w3.org/2000/svg">
+        <svg width="450" height="200" viewBox="0 0 450 200" xmlns="http://www.w3.org/2000/svg">
             <defs>
-                <linearGradient id="logo-red-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#D32F2F" />
-                    <stop offset="100%" stopColor="#B71C1C" />
+                <linearGradient id="logo-text-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#80DEEA" />
+                    <stop offset="100%" stopColor="#00BCD4" />
                 </linearGradient>
-                <linearGradient id="logo-yellow-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#FBC02D" />
-                    <stop offset="100%" stopColor="#F9A825" />
-                </linearGradient>
-                <filter id="logo-glow" x="-10%" y="-10%" width="120%" height="120%">
-                    <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="rgba(66, 165, 245, 0.7)" />
+                <filter id="logo-text-glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="3" dy="3" stdDeviation="2" floodColor="#1A237E" />
                 </filter>
                  <style>
                     {`
                         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=swap');
-                        @import url('https://fonts.googleapis.com/css2?family=Teko:wght@700&display=swap');
                     `}
                 </style>
             </defs>
-
-            <g filter="url(#logo-glow)">
-                {/* Main container */}
-                <path d="M 10 20 L 40 10 L 360 10 L 390 20 L 390 130 L 360 140 L 40 140 L 10 130 Z" fill="#37474F" />
-                <path d="M 20 25 L 45 15 L 355 15 L 380 25 L 380 125 L 355 135 L 45 135 L 20 125 Z" fill="url(#logo-red-grad)" stroke="#F44336" strokeWidth="2" />
-                
-                {/* Wings */}
-                <g className="left-wing">
-                    <path d="M 45 25 L 85 45 L 85 105 L 45 125 Z" fill="#263238" />
-                    <rect x="50" y="50" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
-                    <rect x="50" y="70" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
-                    <rect x="50" y="90" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
-                </g>
-                <g className="right-wing">
-                    <path d="M 355 25 L 315 45 L 315 105 L 355 125 Z" fill="#263238" />
-                    <rect x="320" y="50" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
-                    <rect x="320" y="70" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
-                    <rect x="320" y="90" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
-                </g>
-                
-                {/* Text */}
-                <text
-                    x="200"
-                    y="75"
+            
+            <g transform="skewX(-10) translate(20, 20)">
+                 {/* Shadow/3D effect */}
+                 <text 
                     fontFamily="'Orbitron', sans-serif"
-                    fontSize="48"
-                    fontWeight="900"
-                    fill="#FFFFFF"
-                    textAnchor="middle"
-                    stroke="#BDBDBD"
-                    strokeWidth="0.5"
-                    letterSpacing="2"
+                    fontWeight="900" 
+                    fill="#283593"
                 >
-                    PROJECT
+                    <tspan x="25" y="83">PROJECT</tspan>
+                    <tspan x="100" y="158">K-30</tspan>
                 </text>
-                 <text
-                    x="200"
-                    y="115"
-                    fontFamily="'Teko', sans-serif"
-                    fontSize="48"
-                    fontWeight="700"
-                    fill="#FFFFFF"
-                    textAnchor="middle"
-                    stroke="#BDBDBD"
-                    strokeWidth="0.5"
-                    letterSpacing="4"
+
+                {/* Main Text */}
+                <text 
+                    fontFamily="'Orbitron', sans-serif"
+                    fontWeight="900" 
+                    fill="url(#logo-text-grad)"
+                    stroke="#E1F5FE"
+                    strokeWidth="2"
                 >
-                    K-30
+                    <tspan x="20" y="80">PROJECT</tspan>
+                    <tspan x="95" y="155">K-30</tspan>
                 </text>
+
+                {/* Star */}
+                <g transform="translate(300, 100) rotate(15)">
+                     {/* Star Shadow */}
+                    <polygon points="25,0 33,17 50,17 37,28 42,45 25,35 8,45 13,28 0,17 17,17" fill="#F57F17" />
+                    {/* Star Body */}
+                    <polygon points="25,0 33,17 50,17 37,28 42,45 25,35 8,45 13,28 0,17 17,17" fill="#FFC107" stroke="#FFF9C4" strokeWidth="2" transform="translate(-3,-3)" />
+                </g>
             </g>
         </svg>
     );
