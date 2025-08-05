@@ -1,73 +1,71 @@
 export function ProjectK30Logo() {
     return (
-        <svg width="400" height="300" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+        <svg width="400" height="150" viewBox="0 0 400 150" xmlns="http://www.w3.org/2000/svg">
             <defs>
-                <linearGradient id="gaming-red-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#ff0000" />
-                    <stop offset="100%" stopColor="#990000" />
+                <linearGradient id="logo-red-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#D32F2F" />
+                    <stop offset="100%" stopColor="#B71C1C" />
                 </linearGradient>
-                <linearGradient id="gaming-gray-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#444444" />
-                    <stop offset="100%" stopColor="#222222" />
+                <linearGradient id="logo-yellow-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#FBC02D" />
+                    <stop offset="100%" stopColor="#F9A825" />
                 </linearGradient>
-                <filter id="logo-glow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
-                    <feDropShadow dx="0" dy="0" stdDeviation="5" floodColor="rgba(255,0,0,0.5)" />
-                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                <filter id="logo-glow" x="-10%" y="-10%" width="120%" height="120%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="rgba(66, 165, 245, 0.7)" />
                 </filter>
                  <style>
                     {`
-                        @import url('https://fonts.googleapis.com/css2?family=Teko:wght@700&display=swap');
                         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=swap');
+                        @import url('https://fonts.googleapis.com/css2?family=Teko:wght@700&display=swap');
                     `}
                 </style>
             </defs>
-            <g filter="url(#logo-glow)">
-                {/* Shield background */}
-                <path d="M 25 10 L 375 10 L 350 150 L 200 290 L 50 150 Z" fill="url(#gaming-gray-grad)" stroke="#ff0000" strokeWidth="3" />
-                <path d="M 40 20 L 360 20 L 340 140 L 200 270 L 60 140 Z" fill="#1a1a1a" />
 
-                {/* Wolf Head */}
-                <g transform="translate(125, 30) scale(0.6)">
-                    <path d="M75 0 L0 50 L25 110 L75 90 L125 110 L150 50 Z" fill="url(#gaming-gray-grad)" />
-                    <path d="M75 0 L30 55 L75 75 L120 55 Z" fill="#333" />
-                    {/* Eyes */}
-                    <circle cx="50" cy="50" r="5" fill="#ff0000" />
-                    <circle cx="100" cy="50" r="5" fill="#ff0000" />
-                    <path d="M40 45 L60 48" stroke="#ff0000" strokeWidth="2" />
-                     {/* Snout */}
-                    <polygon points="75,60 60,85 90,85" fill="#222" />
-                    {/* Teeth */}
-                    <polygon points="65,85 70,95 75,85" fill="white" />
-                    <polygon points="85,85 80,95 75,85" fill="white" />
+            <g filter="url(#logo-glow)">
+                {/* Main container */}
+                <path d="M 10 20 L 40 10 L 360 10 L 390 20 L 390 130 L 360 140 L 40 140 L 10 130 Z" fill="#37474F" />
+                <path d="M 20 25 L 45 15 L 355 15 L 380 25 L 380 125 L 355 135 L 45 135 L 20 125 Z" fill="url(#logo-red-grad)" stroke="#F44336" strokeWidth="2" />
+                
+                {/* Wings */}
+                <g className="left-wing">
+                    <path d="M 45 25 L 85 45 L 85 105 L 45 125 Z" fill="#263238" />
+                    <rect x="50" y="50" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
+                    <rect x="50" y="70" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
+                    <rect x="50" y="90" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
+                </g>
+                <g className="right-wing">
+                    <path d="M 355 25 L 315 45 L 315 105 L 355 125 Z" fill="#263238" />
+                    <rect x="320" y="50" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
+                    <rect x="320" y="70" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
+                    <rect x="320" y="90" width="30" height="15" fill="url(#logo-yellow-grad)" stroke="#FFF176" strokeWidth="1" />
                 </g>
                 
                 {/* Text */}
                 <text
                     x="200"
-                    y="190"
-                    fontFamily="'Teko', sans-serif"
-                    fontSize="70"
-                    fontWeight="700"
-                    fill="white"
+                    y="75"
+                    fontFamily="'Orbitron', sans-serif"
+                    fontSize="48"
+                    fontWeight="900"
+                    fill="#FFFFFF"
                     textAnchor="middle"
-                    stroke="#ff0000"
-                    strokeWidth="1"
-                    letterSpacing="5"
+                    stroke="#BDBDBD"
+                    strokeWidth="0.5"
+                    letterSpacing="2"
                 >
                     PROJECT
                 </text>
                  <text
                     x="200"
-                    y="250"
-                    fontFamily="'Orbitron', sans-serif"
+                    y="115"
+                    fontFamily="'Teko', sans-serif"
                     fontSize="48"
-                    fontWeight="900"
-                    fill="#33bbff"
+                    fontWeight="700"
+                    fill="#FFFFFF"
                     textAnchor="middle"
-                    stroke="black"
-                    strokeWidth="1"
-                    letterSpacing="2"
+                    stroke="#BDBDBD"
+                    strokeWidth="0.5"
+                    letterSpacing="4"
                 >
                     K-30
                 </text>
@@ -75,5 +73,3 @@ export function ProjectK30Logo() {
         </svg>
     );
 }
-
-    
