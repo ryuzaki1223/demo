@@ -43,7 +43,7 @@ const ENEMY_SHOOT_DELAY = 1500;
 const BOSS_SHOOT_DELAY = 800;
 const POWERUP_SPAWN_DELAY = 10000;
 const MAX_PLAYER_HEALTH = 3;
-const BOSS_SPAWN_INTERVAL = 100;
+const BOSS_SPAWN_INTERVAL = 10;
 const SHIELD_DURATION = 10000;
 
 type GameState = 'menu' | 'playing' | 'gameOver';
@@ -67,6 +67,7 @@ export default function AstroDefenderPage() {
   const [score, setScore] = useState(0);
   const [playerHealth, setPlayerHealth] = useState(MAX_PLAYER_HEALTH);
   const [playerHasShield, setPlayerHasShield] = useState(false);
+  const [shieldTimeLeft, setShieldTimeLeft] = useState(0);
   const [playerPos, setPlayerPos] = useState({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
   const [enemies, setEnemies] = useState<Enemy[]>([]);
   const [bullets, setBullets] = useState<GameObject[]>([]);
@@ -87,13 +88,16 @@ export default function AstroDefenderPage() {
   const lastBossShotTime = useRef(0);
   const lastPowerUpSpawnTime = useRef(0);
   const shieldTimeoutRef = useRef<NodeJS.Timeout>();
+  const shieldIntervalRef = useRef<NodeJS.Timer>();
   const gameLoopRef = useRef<number>();
 
   const resetGame = useCallback(() => {
     setScore(0);
     setPlayerHealth(MAX_PLAYER_HEALTH);
     setPlayerHasShield(false);
+    setShieldTimeLeft(0);
     if (shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
+    if (shieldIntervalRef.current) clearInterval(shieldIntervalRef.current);
     setPlayerPos({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
     setEnemies([]);
     setBullets([]);
@@ -130,6 +134,7 @@ export default function AstroDefenderPage() {
   const handleGameOver = useCallback(async () => {
     setGameState('gameOver');
     if (shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
+    if (shieldIntervalRef.current) clearInterval(shieldIntervalRef.current);
     if (!userId) {
        toast({
           variant: "destructive",
@@ -288,7 +293,9 @@ export default function AstroDefenderPage() {
     const handlePlayerHit = () => {
       if (playerHasShield) {
         setPlayerHasShield(false);
+        setShieldTimeLeft(0);
         if(shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
+        if(shieldIntervalRef.current) clearInterval(shieldIntervalRef.current);
         return;
       }
       const newHealth = playerHealth - 1;
@@ -324,9 +331,18 @@ export default function AstroDefenderPage() {
             setPlayerHealth(h => Math.min(MAX_PLAYER_HEALTH, h + 1));
         } else if (powerUp.type === 'shield') {
             setPlayerHasShield(true);
+            setShieldTimeLeft(SHIELD_DURATION / 1000);
             if(shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
+            if(shieldIntervalRef.current) clearInterval(shieldIntervalRef.current);
+
+            shieldIntervalRef.current = setInterval(() => {
+                setShieldTimeLeft(prevTime => prevTime - 1);
+            }, 1000);
+
             shieldTimeoutRef.current = setTimeout(() => {
                 setPlayerHasShield(false);
+                setShieldTimeLeft(0);
+                if(shieldIntervalRef.current) clearInterval(shieldIntervalRef.current);
             }, SHIELD_DURATION);
         }
         setPowerUps(p => p.filter(pu => pu.id !== powerUp.id));
@@ -375,6 +391,7 @@ export default function AstroDefenderPage() {
         cancelAnimationFrame(gameLoopRef.current);
       }
       if(shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
+      if(shieldIntervalRef.current) clearInterval(shieldIntervalRef.current);
     };
   }, [gameState, gameLoop]);
   
@@ -395,7 +412,7 @@ export default function AstroDefenderPage() {
             <p className="text-muted-foreground mb-4 max-w-sm">
               Use <kbd>Arrow Keys</kbd> to move. <kbd>Left-click</kbd> to shoot.
               <br />
-              Survive the asteroid field and defeat the boss that appears every 100 points!
+              Survive the asteroid field and defeat the boss that appears every 10 points!
             </p>
             
             <div className="flex flex-col gap-4 mb-6">
@@ -412,7 +429,7 @@ export default function AstroDefenderPage() {
             </div>
             <div className="flex gap-4">
               <Button size="lg" onClick={resetGame}>Start Mission</Button>
-              <Link href="/instructions" passHref>
+              <Link href="/" passHref>
                 <Button size="lg" variant="secondary">Instructions</Button>
               </Link>
             </div>
@@ -430,7 +447,7 @@ export default function AstroDefenderPage() {
         <AnimatePresence>
         {gameState === 'playing' && (
           <motion.div initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}>
-            <GameUI score={score} health={playerHealth} hasShield={playerHasShield} maxHealth={MAX_PLAYER_HEALTH} />
+            <GameUI score={score} health={playerHealth} hasShield={playerHasShield} shieldTimeLeft={shieldTimeLeft} maxHealth={MAX_PLAYER_HEALTH} />
             <div style={{ position: 'absolute', left: playerPos.x, top: playerPos.y, width: PLAYER_WIDTH, height: PLAYER_HEIGHT }}>
               <PlayerIcon />
               {playerHasShield && <div className="absolute inset-[-8px] border-2 border-cyan-400 rounded-full animate-pulse" style={{boxShadow: '0 0 15px cyan'}} />}
