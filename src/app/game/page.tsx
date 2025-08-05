@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import StarfieldBackground from '@/components/game/StarfieldBackground';
 import PlanetaryBackground from '@/components/game/PlanetaryBackground';
-import CloudyBackground from '@/components/game/CloudyBackground';
 import GameUI from '@/components/game/GameUI';
 import GameOverScreen from '@/components/game/GameOverScreen';
 import { PlayerIcon } from '@/components/icons/PlayerIcon';
@@ -58,7 +57,14 @@ const difficultySettings = {
 };
 
 const bossIcons = [BossIcon1, BossIcon2, BossIcon3];
-const backgrounds = [StarfieldBackground, PlanetaryBackground, CloudyBackground];
+const planetLevels = [
+    { planetColor: '#A0AEC0' }, // Moon-like
+    { planetColor: '#F59E0B' }, // Jupiter-like
+    { planetColor: '#E53E3E', ringColor: '#FBBF24' }, // Mars-like with rings
+    { planetColor: '#4A5568' }, // Dark rocky planet
+    { planetColor: '#667EEA', ringColor: '#A3BFFA' }, // Neptune-like
+];
+
 
 
 export default function AstroDefenderPage() {
@@ -413,7 +419,15 @@ export default function AstroDefenderPage() {
   
   const BossComponent = bossIcons[(bossLevel.current - 1) % bossIcons.length];
   const backgroundLevel = Math.floor(score / 100);
-  const CurrentBackground = backgrounds[backgroundLevel % backgrounds.length];
+
+  const renderBackground = () => {
+    const animate = gameState !== 'menu';
+    if (backgroundLevel === 0) {
+        return <StarfieldBackground animate={animate} />
+    }
+    const planet = planetLevels[(backgroundLevel -1) % planetLevels.length];
+    return <PlanetaryBackground animate={animate} planetColor={planet.planetColor} ringColor={planet.ringColor} />
+  }
 
 
   return (
@@ -461,7 +475,7 @@ export default function AstroDefenderPage() {
         className="relative overflow-hidden rounded-lg shadow-2xl shadow-primary/20 border-2 border-primary/50"
         style={{ width: GAME_WIDTH, height: GAME_HEIGHT }}
       >
-        <CurrentBackground animate={gameState !== 'menu'} />
+        {renderBackground()}
         
         <AnimatePresence>
         {gameState === 'playing' && (

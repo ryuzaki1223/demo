@@ -30,9 +30,9 @@ const Star = React.memo(({ x, y, size, opacity }: { x: number; y: number; size: 
 Star.displayName = 'Star';
 
 
-const PlanetaryBackground = ({ animate }: { animate: boolean }) => {
+const PlanetaryBackground = ({ animate, planetColor, ringColor }: { animate: boolean, planetColor: string, ringColor?: string }) => {
   const [stars, setStars] = useState<any[]>([]);
-  const [planets, setPlanets] = useState<CelestialObject[]>([]);
+  const [planet, setPlanet] = useState<CelestialObject | null>(null);
   const animationFrameRef = useRef<number>();
 
   useEffect(() => {
@@ -48,14 +48,17 @@ const PlanetaryBackground = ({ animate }: { animate: boolean }) => {
     }
     setStars(initialStars);
 
-    let initialPlanets: CelestialObject[] = [
-      { id: 1, x: 20, y: -20, size: 80, color: '#4A5568', speed: 0.02, hasRing: true },
-      { id: 2, x: 70, y: -30, size: 40, color: '#C05621', speed: 0.03 },
-      { id: 3, x: 50, y: -50, size: 20, color: '#A0AEC0', speed: 0.05 },
-    ];
-    setPlanets(initialPlanets);
+    setPlanet({ 
+        id: 1, 
+        x: 50, 
+        y: -80, 
+        size: 300, 
+        color: planetColor, 
+        speed: 0.02, 
+        hasRing: !!ringColor 
+    });
 
-  }, []);
+  }, [planetColor, ringColor]);
 
   const moveElements = () => {
     setStars(prevStars => 
@@ -68,16 +71,14 @@ const PlanetaryBackground = ({ animate }: { animate: boolean }) => {
         return { ...star, y: newY };
       })
     );
-    setPlanets(prevPlanets => 
-      prevPlanets.map(planet => {
-        let newY = planet.y + planet.speed;
-        if (newY > 120) {
-          newY = -20 - Math.random() * 30;
-          planet.x = Math.random() * 80 + 10;
+    setPlanet(p => {
+        if (!p) return null;
+        let newY = p.y + p.speed;
+        if (newY > 150) {
+          newY = -80 - Math.random() * 30;
         }
-        return { ...planet, y: newY };
-      })
-    );
+        return { ...p, y: newY };
+      });
     animationFrameRef.current = requestAnimationFrame(moveElements);
   };
 
@@ -101,35 +102,34 @@ const PlanetaryBackground = ({ animate }: { animate: boolean }) => {
       {stars.map(star => (
         <Star key={star.id} x={star.x} y={star.y} size={star.size} opacity={star.opacity} />
       ))}
-      {planets.map(planet => (
+      {planet && (
         <div 
           key={planet.id} 
-          className="absolute rounded-full"
+          className="absolute rounded-full left-1/2 -translate-x-1/2"
           style={{
-            left: `${planet.x}%`,
             top: `${planet.y}%`,
             width: `${planet.size}px`,
             height: `${planet.size}px`,
             backgroundColor: planet.color,
-            boxShadow: `inset -10px -10px 20px rgba(0,0,0,0.3)`,
-            transition: 'top 2s linear'
+            boxShadow: `inset -20px -20px 40px rgba(0,0,0,0.4)`,
+            transition: 'top 4s linear'
           }}
         >
-          {planet.hasRing && (
+          {planet.hasRing && ringColor && (
             <div 
-              className="absolute border-2 rounded-full"
+              className="absolute border-4 rounded-full"
               style={{
                 top: '50%',
                 left: '-25%',
                 width: '150%',
                 height: '20%',
-                borderColor: `${planet.color}80`,
+                borderColor: ringColor,
                 transform: 'translateY(-50%) rotate(-30deg)'
               }}
             />
           )}
         </div>
-      ))}
+      )}
     </div>
   );
 };

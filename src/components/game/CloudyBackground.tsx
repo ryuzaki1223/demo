@@ -1,69 +1,93 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
 
-interface Raindrop {
+interface CelestialObject {
   id: number;
   x: number;
   y: number;
-  length: number;
+  size: number;
+  color: string;
   speed: number;
+  hasRing?: boolean;
 }
 
-const Raindrop = React.memo(({ x, y, length }: { x: number; y: number; length: number; }) => {
+const Star = React.memo(({ x, y, size, opacity }: { x: number; y: number; size: number; opacity: number; }) => {
   const style: React.CSSProperties = {
     position: 'absolute',
     left: `${x}%`,
     top: `${y}%`,
-    width: '1px',
-    height: `${length}px`,
-    backgroundColor: 'rgba(255, 255, 255, 0.4)',
-    transition: 'top 0.5s linear'
+    width: `${size}px`,
+    height: `${size}px`,
+    backgroundColor: 'white',
+    borderRadius: '50%',
+    opacity: opacity,
+    transition: 'top 2s linear' 
   };
   return <div style={style}></div>;
 });
-Raindrop.displayName = 'Raindrop';
+Star.displayName = 'Star';
 
-const CloudyBackground = ({ animate }: { animate: boolean }) => {
-  const [raindrops, setRaindrops] = useState<Raindrop[]>([]);
+
+const PlanetaryBackground = ({ animate, planetColor, ringColor }: { animate: boolean, planetColor: string, ringColor?: string }) => {
+  const [stars, setStars] = useState<any[]>([]);
+  const [planet, setPlanet] = useState<CelestialObject | null>(null);
   const animationFrameRef = useRef<number>();
 
   useEffect(() => {
-    let initialRaindrops: Raindrop[] = [];
+    let initialStars: any[] = [];
     for (let i = 0; i < 100; i++) {
-        initialRaindrops.push({ 
-            id: i,
+        initialStars.push({ 
+            id: `star-${i}`,
             x: Math.random() * 100,
-            y: Math.random() * 100 - 100,
-            length: Math.random() * 20 + 10,
-            speed: Math.random() * 5 + 2,
+            y: Math.random() * 100,
+            size: Math.random() * 1.5 + 0.5,
+            opacity: Math.random() * 0.4 + 0.1
         });
     }
-    setRaindrops(initialRaindrops);
-  }, []);
+    setStars(initialStars);
 
-  const moveRain = () => {
-    setRaindrops(prevRaindrops => 
-      prevRaindrops.map(drop => {
-        let newY = drop.y + drop.speed;
-        if (newY > 100) {
-          newY = -20;
-          drop.x = Math.random() * 100;
+    setPlanet({ 
+        id: 1, 
+        x: 50, 
+        y: -80, 
+        size: 300, 
+        color: planetColor, 
+        speed: 0.02, 
+        hasRing: !!ringColor 
+    });
+
+  }, [planetColor, ringColor]);
+
+  const moveElements = () => {
+    setStars(prevStars => 
+      prevStars.map(star => {
+        let newY = star.y + star.size * 0.03;
+        if (newY > 110) {
+          newY = -10;
+          star.x = Math.random() * 100;
         }
-        return { ...drop, y: newY };
+        return { ...star, y: newY };
       })
     );
-    animationFrameRef.current = requestAnimationFrame(moveRain);
+    setPlanet(p => {
+        if (!p) return null;
+        let newY = p.y + p.speed;
+        if (newY > 150) {
+          newY = -80 - Math.random() * 30;
+        }
+        return { ...p, y: newY };
+      });
+    animationFrameRef.current = requestAnimationFrame(moveElements);
   };
 
   useEffect(() => {
     if (animate) {
-      animationFrameRef.current = requestAnimationFrame(moveRain);
+      animationFrameRef.current = requestAnimationFrame(moveElements);
     } else {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+        if (animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
+        }
     }
     return () => {
       if (animationFrameRef.current) {
@@ -73,16 +97,40 @@ const CloudyBackground = ({ animate }: { animate: boolean }) => {
   }, [animate]);
 
   return (
-    <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-slate-600 to-slate-800 overflow-hidden">
-      {/* Cloud Layers */}
-      <div className="absolute top-0 left-0 w-full h-1/2 bg-slate-500/30 blur-2xl animate-[pulse_8s_ease-in-out_infinite]"></div>
-      <div className="absolute top-10 left-[-20%] w-[140%] h-1/3 bg-slate-400/20 blur-xl animate-[pulse_10s_ease-in-out_infinite_2s]"></div>
-
-      {raindrops.map(drop => (
-        <Raindrop key={drop.id} x={drop.x} y={drop.y} length={drop.length} />
+    <div className="absolute inset-0 w-full h-full bg-slate-900 overflow-hidden">
+      {stars.map(star => (
+        <Star key={star.id} x={star.x} y={star.y} size={star.size} opacity={star.opacity} />
       ))}
+      {planet && (
+        <div 
+          key={planet.id} 
+          className="absolute rounded-full left-1/2 -translate-x-1/2"
+          style={{
+            top: `${planet.y}%`,
+            width: `${planet.size}px`,
+            height: `${planet.size}px`,
+            backgroundColor: planet.color,
+            boxShadow: `inset -20px -20px 40px rgba(0,0,0,0.4)`,
+            transition: 'top 4s linear'
+          }}
+        >
+          {planet.hasRing && ringColor && (
+            <div 
+              className="absolute border-4 rounded-full"
+              style={{
+                top: '50%',
+                left: '-25%',
+                width: '150%',
+                height: '20%',
+                borderColor: ringColor,
+                transform: 'translateY(-50%) rotate(-30deg)'
+              }}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 };
 
-export default CloudyBackground;
+export default PlanetaryBackground;
