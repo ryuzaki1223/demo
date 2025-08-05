@@ -43,7 +43,7 @@ const ENEMY_SHOOT_DELAY = 1500;
 const BOSS_SHOOT_DELAY = 800;
 const POWERUP_SPAWN_DELAY = 10000;
 const MAX_PLAYER_HEALTH = 3;
-const BOSS_SPAWN_INTERVAL = 10;
+const BOSS_SPAWN_INTERVAL = 100;
 const SHIELD_DURATION = 10000;
 
 type GameState = 'menu' | 'playing' | 'gameOver';
@@ -76,6 +76,7 @@ export default function AstroDefenderPage() {
   const [highScores, setHighScores] = useState<HighScore[]>([]);
   const [isLoading, setIsLoading] = useState({ scores: false, ai: false });
   const [boss, setBoss] = useState<Enemy | null>(null);
+  const [showBossWarning, setShowBossWarning] = useState(false);
   const bossLevel = useRef(1);
   
   const [enemySpawnDelay, setEnemySpawnDelay] = useState(difficultySettings.medium.initialSpawnDelay);
@@ -104,6 +105,7 @@ export default function AstroDefenderPage() {
     setEnemyBullets([]);
     setPowerUps([]);
     setBoss(null);
+    setShowBossWarning(false);
     bossLevel.current = 1;
     setEnemySpawnDelay(difficultySettings[difficulty].initialSpawnDelay);
     lastPlayerShotTime.current = 0;
@@ -186,8 +188,15 @@ export default function AstroDefenderPage() {
         const yPos = -ENEMY_HEIGHT - Math.random() * 200; // spawn further up
         setEnemies(e => [...e, { id: Date.now(), x: Math.random() * (GAME_WIDTH - ENEMY_WIDTH), y: yPos, width: ENEMY_WIDTH, height: ENEMY_HEIGHT, type: 'asteroid' }]);
     }
+
+    const nextBossScore = bossLevel.current * BOSS_SPAWN_INTERVAL;
+    if (!boss && score >= nextBossScore - 10 && score < nextBossScore) {
+        setShowBossWarning(true);
+    }
+
      // Boss Spawning
-    if (!boss && score > 0 && score >= bossLevel.current * BOSS_SPAWN_INTERVAL) {
+    if (!boss && score > 0 && score >= nextBossScore) {
+        setShowBossWarning(false);
         setEnemies([]);
         setPlayerPos({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
         const bossHealth = (3 * MAX_PLAYER_HEALTH) * bossLevel.current;
@@ -412,7 +421,7 @@ export default function AstroDefenderPage() {
             <p className="text-muted-foreground mb-4 max-w-sm">
               Use <kbd>Arrow Keys</kbd> to move. <kbd>Left-click</kbd> to shoot.
               <br />
-              Survive the asteroid field and defeat the boss that appears every 10 points!
+              Survive the asteroid field and defeat the boss that appears every 100 points!
             </p>
             
             <div className="flex flex-col gap-4 mb-6">
@@ -429,7 +438,7 @@ export default function AstroDefenderPage() {
             </div>
             <div className="flex gap-4">
               <Button size="lg" onClick={resetGame}>Start Mission</Button>
-              <Link href="/" passHref>
+              <Link href="/instructions" passHref>
                 <Button size="lg" variant="secondary">Instructions</Button>
               </Link>
             </div>
@@ -480,6 +489,21 @@ export default function AstroDefenderPage() {
             ))}
           </motion.div>
         )}
+        </AnimatePresence>
+         <AnimatePresence>
+          {showBossWarning && (
+            <motion.div
+              key="boss-warning"
+              initial={{ opacity: 0, y: -20, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 300, damping: 20 } }}
+              exit={{ opacity: 0, y: 20, scale: 0.9 }}
+              className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none"
+            >
+              <h2 className="text-4xl font-extrabold font-headline text-destructive-foreground animate-pulse" style={{ textShadow: '0 0 15px hsl(var(--destructive))' }}>
+                BOSS IS ARRIVING
+              </h2>
+            </motion.div>
+          )}
         </AnimatePresence>
 
         <AnimatePresence>
