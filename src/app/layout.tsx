@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'CK Shooter',
+  title: 'Project K-30',
   description: 'A futuristic flight shooter game with AI-powered dynamic difficulty.',
 };
 
@@ -27,5 +27,7 @@ export default function RootLayout({
     </html>
   );
 }
+
+    
 
     

@@ -427,7 +427,7 @@ export default function AstroDefenderPage() {
             exit={{ opacity: 0, scale: 0.8 }}
             className="flex flex-col items-center text-center z-10 p-8 bg-card/50 backdrop-blur-sm rounded-xl shadow-2xl"
           >
-             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Shooter</h1>
+             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">Project K-30</h1>
             <p className="text-muted-foreground mb-4 max-w-sm">
               Use <kbd>Arrow Keys</kbd> to move. <kbd>Left-click</kbd> to shoot.
               <br />
@@ -532,5 +532,7 @@ export default function AstroDefenderPage() {
     </div>
   );
 }
+
+    
 
     

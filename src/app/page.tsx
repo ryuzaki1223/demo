@@ -4,7 +4,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CKGamingLogo } from '@/components/icons/CKGamingLogo';
+import { ProjectK30Logo } from '@/components/icons/ProjectK30Logo';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 
@@ -26,7 +26,7 @@ export default function SplashPage() {
           className="flex flex-col items-center justify-center"
           transition={{ duration: 1, ease: "easeInOut" }}
         >
-          <CKGamingLogo />
+          <ProjectK30Logo />
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0, transition: { delay: 1, duration: 0.8 } }}
@@ -40,3 +40,5 @@ export default function SplashPage() {
     </div>
   );
 }
+
+    
