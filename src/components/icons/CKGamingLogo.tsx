@@ -69,7 +69,7 @@ export function CKGamingLogo() {
                     strokeWidth="1"
                     letterSpacing="2"
                 >
-                    GAMING
+                    SHOOTER
                 </text>
             </g>
         </svg>
