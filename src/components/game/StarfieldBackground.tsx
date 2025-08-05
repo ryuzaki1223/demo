@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -61,6 +62,10 @@ const StarfieldBackground = ({ animate }: { animate: boolean }) => {
   useEffect(() => {
     if (animate) {
       animationFrameRef.current = requestAnimationFrame(moveStars);
+    } else {
+        if (animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
+        }
     }
     return () => {
       if (animationFrameRef.current) {

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -19,31 +20,32 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from '@/components/ui/progress';
 import Link from 'next/link';
+import { CKFighterLogo } from '@/components/icons/CKFighterLogo';
 
 
 const GAME_WIDTH = 480;
 const GAME_HEIGHT = 640;
 const PLAYER_WIDTH = 50;
 const PLAYER_HEIGHT = 50;
-const ENEMY_WIDTH = 40;
-const ENEMY_HEIGHT = 40;
-const BOSS_WIDTH = 100;
-const BOSS_HEIGHT = 100;
+const ENEMY_WIDTH = 50;
+const ENEMY_HEIGHT = 50;
+const BOSS_WIDTH = 80;
+const BOSS_HEIGHT = 80;
 const POWERUP_WIDTH = 30;
 const POWERUP_HEIGHT = 30;
 const PLAYER_SPEED = 7;
 const BULLET_SPEED = 10;
 const ENEMY_BULLET_SPEED = 5;
 const POWERUP_SPEED = 3;
-const PLAYER_SHOOT_DELAY = 300; // Slower, more distinct shots
+const PLAYER_SHOOT_DELAY = 300; 
 const ENEMY_SHOOT_DELAY = 1500;
 const BOSS_SHOOT_DELAY = 800;
 const POWERUP_SPAWN_DELAY = 10000;
 const MAX_PLAYER_HEALTH = 3;
 const BOSS_SPAWN_INTERVAL = 100;
-const SHIELD_DURATION = 10000; // 10 seconds
+const SHIELD_DURATION = 10000;
 
-type GameState = 'menu' | 'playing' | 'gameOver';
+type GameState = 'splash' | 'menu' | 'playing' | 'gameOver';
 type Difficulty = 'easy' | 'medium' | 'hard';
 
 const difficultySettings = {
@@ -53,14 +55,12 @@ const difficultySettings = {
 };
 
 export default function AstroDefenderPage() {
-  const [gameState, setGameState] = useState<GameState>('menu');
+  const [gameState, setGameState] = useState<GameState>('splash');
   const [userId, setUserId] = useState<string | null>(null);
   const { toast } = useToast();
 
-  // Game settings
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   
-  // Game state
   const [score, setScore] = useState(0);
   const [playerHealth, setPlayerHealth] = useState(MAX_PLAYER_HEALTH);
   const [playerHasShield, setPlayerHasShield] = useState(false);
@@ -74,7 +74,6 @@ export default function AstroDefenderPage() {
   const [boss, setBoss] = useState<Enemy | null>(null);
   const bossLevel = useRef(1);
   
-  // AI Difficulty state
   const [enemySpawnDelay, setEnemySpawnDelay] = useState(difficultySettings.medium.initialSpawnDelay);
   const [difficultyExplanation, setDifficultyExplanation] = useState("");
 
@@ -86,6 +85,15 @@ export default function AstroDefenderPage() {
   const lastPowerUpSpawnTime = useRef(0);
   const shieldTimeoutRef = useRef<NodeJS.Timeout>();
   const gameLoopRef = useRef<number>();
+
+  useEffect(() => {
+    if (gameState === 'splash') {
+      const timer = setTimeout(() => {
+        setGameState('menu');
+      }, 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [gameState]);
   
   const resetGame = useCallback(() => {
     setScore(0);
@@ -181,7 +189,7 @@ export default function AstroDefenderPage() {
     }
      // Boss Spawning
     if (!boss && score > 0 && score >= bossLevel.current * BOSS_SPAWN_INTERVAL) {
-        setEnemies([]); // Clear regular enemies
+        setEnemies([]);
         setPlayerPos({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
         const bossHealth = (3 * MAX_PLAYER_HEALTH) * bossLevel.current;
         setBoss({
@@ -207,21 +215,19 @@ export default function AstroDefenderPage() {
     if (Date.now() - lastEnemyShotTime.current > ENEMY_SHOOT_DELAY && enemies.length > 0) {
       lastEnemyShotTime.current = Date.now();
       const randomEnemy = enemies[Math.floor(Math.random() * enemies.length)];
-      if(randomEnemy.y > 0) { // Only shoot if on screen
+      if(randomEnemy.y > 0) {
          setEnemyBullets(eb => [...eb, { id: Date.now(), x: randomEnemy.x + ENEMY_WIDTH / 2 - 2.5, y: randomEnemy.y + ENEMY_HEIGHT, width: 5, height: 25 }]);
       }
     }
-      // Boss Movement & Shooting
+
     setBoss(b => {
         if (!b) return null;
         let newX = b.x;
-        // Simple side-to-side movement
         if (!b.vx) b.vx = 2;
         newX += b.vx;
         if (newX <= 0 || newX >= GAME_WIDTH - b.width) {
             b.vx *= -1;
         }
-
         let newY = b.y < 50 ? b.y + 1 : 50;
         
         if (Date.now() - lastBossShotTime.current > BOSS_SHOOT_DELAY) {
@@ -240,7 +246,6 @@ export default function AstroDefenderPage() {
     // Collision Detection
     const newBullets: GameObject[] = [];
 
-    // Player bullet vs enemies
     setEnemies(prevEnemies => {
       return prevEnemies.filter(enemy => {
         const hit = bullets.some(bullet => {
@@ -258,7 +263,6 @@ export default function AstroDefenderPage() {
       });
     });
 
-    // Player bullet vs boss
     if (boss) {
         bullets.forEach(bullet => {
             const collision = bullet.x < boss.x + boss.width &&
@@ -272,9 +276,9 @@ export default function AstroDefenderPage() {
                     if (!b) return null;
                     const newHealth = (b.health || 0) - 1;
                     if (newHealth <= 0) {
-                        setScore(s => s + 100); // Boss kill bonus
-                        bossLevel.current += 1; // Upgrade for next boss
-                        return null; // Boss defeated
+                        setScore(s => s + 100);
+                        bossLevel.current += 1;
+                        return null;
                     }
                     return { ...b, health: newHealth };
                 });
@@ -345,17 +349,16 @@ export default function AstroDefenderPage() {
     window.addEventListener('keyup', handleKeyUp);
     
     const handleMouseDown = (e: MouseEvent) => {
-      if (e.button === 0) { // left click
+      if (e.button === 0) {
         keysPressed.current['mouse0'] = true;
       }
     };
     const handleMouseUp = (e: MouseEvent) => {
-      if (e.button === 0) { // left click
+      if (e.button === 0) {
         keysPressed.current['mouse0'] = false;
       }
     };
     
-    // We only want mouse events on the game container itself
     const gameContainer = document.getElementById('game-container');
     if (gameContainer) {
       gameContainer.addEventListener('mousedown', handleMouseDown);
@@ -384,14 +387,30 @@ export default function AstroDefenderPage() {
   return (
     <div className="flex flex-col items-center justify-center h-screen bg-background select-none">
       <AnimatePresence>
+        {gameState === 'splash' && (
+          <motion.div
+            key="splash"
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.5, transition: { duration: 0.5 } }}
+            className="absolute z-20 flex items-center justify-center w-full h-full"
+            transition={{ duration: 1, ease: "easeInOut" }}
+          >
+            <CKFighterLogo />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {gameState === 'menu' && (
           <motion.div
+            key="menu"
             initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
+            animate={{ opacity: 1, scale: 1, transition: { delay: 0.5 } }}
             exit={{ opacity: 0, scale: 0.8 }}
             className="flex flex-col items-center text-center z-10 p-8 bg-card/50 backdrop-blur-sm rounded-xl shadow-2xl"
           >
-            <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Fighter</h1>
+             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Fighter</h1>
             <p className="text-muted-foreground mb-4 max-w-sm">
               Use <kbd>Arrow Keys</kbd> to move. <kbd>Left-click</kbd> to shoot.
               <br />
@@ -425,7 +444,7 @@ export default function AstroDefenderPage() {
         className="relative overflow-hidden rounded-lg shadow-2xl shadow-primary/20 border-2 border-primary/50"
         style={{ width: GAME_WIDTH, height: GAME_HEIGHT }}
       >
-        <StarfieldBackground animate={gameState === 'playing'} />
+        <StarfieldBackground animate={gameState !== 'menu'} />
         
         <AnimatePresence>
         {gameState === 'playing' && (
@@ -481,5 +500,3 @@ export default function AstroDefenderPage() {
     </div>
   );
 }
-
-    
