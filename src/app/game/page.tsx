@@ -22,7 +22,6 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from '@/components/ui/progress';
 import Link from 'next/link';
-import { CKFighterLogo } from '@/components/icons/CKFighterLogo';
 
 
 const GAME_WIDTH = 480;
@@ -47,7 +46,7 @@ const MAX_PLAYER_HEALTH = 3;
 const BOSS_SPAWN_INTERVAL = 100;
 const SHIELD_DURATION = 10000;
 
-type GameState = 'splash' | 'menu' | 'playing' | 'gameOver';
+type GameState = 'menu' | 'playing' | 'gameOver';
 type Difficulty = 'easy' | 'medium' | 'hard';
 
 const difficultySettings = {
@@ -59,7 +58,7 @@ const difficultySettings = {
 const bossIcons = [BossIcon1, BossIcon2, BossIcon3];
 
 export default function AstroDefenderPage() {
-  const [gameState, setGameState] = useState<GameState>('splash');
+  const [gameState, setGameState] = useState<GameState>('menu');
   const [userId, setUserId] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -90,15 +89,6 @@ export default function AstroDefenderPage() {
   const shieldTimeoutRef = useRef<NodeJS.Timeout>();
   const gameLoopRef = useRef<number>();
 
-  useEffect(() => {
-    if (gameState === 'splash') {
-      const timer = setTimeout(() => {
-        setGameState('menu');
-      }, 2500);
-      return () => clearTimeout(timer);
-    }
-  }, [gameState]);
-  
   const resetGame = useCallback(() => {
     setScore(0);
     setPlayerHealth(MAX_PLAYER_HEALTH);
@@ -393,21 +383,6 @@ export default function AstroDefenderPage() {
   return (
     <div className="flex flex-col items-center justify-center h-screen bg-background select-none overflow-hidden">
       <AnimatePresence>
-        {gameState === 'splash' && (
-          <motion.div
-            key="splash"
-            initial={{ opacity: 0, y: -50, scale: 0.8 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 50, scale: 0.8, transition: { duration: 0.5 } }}
-            className="absolute z-20 flex items-center justify-center w-full h-full"
-            transition={{ duration: 1, ease: "easeInOut" }}
-          >
-            <CKFighterLogo />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
         {gameState === 'menu' && (
           <motion.div
             key="menu"
@@ -437,7 +412,7 @@ export default function AstroDefenderPage() {
             </div>
             <div className="flex gap-4">
               <Button size="lg" onClick={resetGame}>Start Mission</Button>
-              <Link href="/" passHref>
+              <Link href="/instructions" passHref>
                 <Button size="lg" variant="secondary">Instructions</Button>
               </Link>
             </div>
