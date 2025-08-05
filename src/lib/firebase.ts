@@ -3,15 +3,15 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, signInAnonymously, onAuthStateChanged, User } from 'firebase/auth';
 import { getDatabase, ref, push, set, serverTimestamp, query, orderByChild, limitToLast, get, DataSnapshot } from 'firebase/database';
 
-// Your web app's Firebase configuration - SWITCHED TO A DEMO PROJECT
+// Your web app's Firebase configuration - PLEASE REPLACE WITH YOUR OWN
 const firebaseConfig = {
-    "projectId": "fir-ui-demo-56291",
-    "appId": "1:1085334862223:web:11c34a1e9dce3302a356c9",
-    "storageBucket": "fir-ui-demo-56291.appspot.com",
-    "apiKey": "AIzaSyCXg91gS1u2a1sH5APo_3iQ2J3B5a7nOaU",
-    "authDomain": "fir-ui-demo-56291.firebaseapp.com",
-    "messagingSenderId": "1085334862223",
-    "databaseURL": "https://fir-ui-demo-56291-default-rtdb.firebaseio.com"
+    "projectId": "YOUR_PROJECT_ID",
+    "appId": "YOUR_APP_ID",
+    "storageBucket": "YOUR_STORAGE_BUCKET",
+    "apiKey": "YOUR_API_KEY",
+    "authDomain": "YOUR_AUTH_DOMAIN",
+    "messagingSenderId": "YOUR_MESSAGING_SENDER_ID",
+    "databaseURL": "YOUR_DATABASE_URL"
 };
 
 // Initialize Firebase
