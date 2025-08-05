@@ -1,3 +1,4 @@
+
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, signInAnonymously, onAuthStateChanged, User } from 'firebase/auth';
 import { getDatabase, ref, push, set, serverTimestamp, query, orderByChild, limitToLast, get, DataSnapshot } from 'firebase/database';
@@ -70,12 +71,14 @@ export const getHighScores = async (difficulty: 'easy' | 'medium' | 'hard'): Pro
             const userId = userSnapshot.key;
             if(!userId) return;
 
-            const userScores = userSnapshot.val();
             let highestScore = 0;
-            for (const key in userScores) {
-                if (userScores[key].score > highestScore) {
-                    highestScore = userScores[key].score;
+            const userScores = userSnapshot.val();
+            if (userScores) {
+              Object.values(userScores).forEach((scoreEntry: any) => {
+                if (scoreEntry.score > highestScore) {
+                  highestScore = scoreEntry.score;
                 }
+              });
             }
             allScores.push({ userId, score: highestScore });
         });

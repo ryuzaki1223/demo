@@ -391,7 +391,7 @@ export default function AstroDefenderPage() {
   const BossComponent = bossIcons[(bossLevel.current - 1) % bossIcons.length];
 
   return (
-    <div className="flex flex-col items-center justify-center h-screen bg-background select-none">
+    <div className="flex flex-col items-center justify-center h-screen bg-background select-none overflow-hidden">
       <AnimatePresence>
         {gameState === 'splash' && (
           <motion.div
