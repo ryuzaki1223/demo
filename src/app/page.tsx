@@ -9,7 +9,9 @@ import GameUI from '@/components/game/GameUI';
 import GameOverScreen from '@/components/game/GameOverScreen';
 import { PlayerIcon } from '@/components/icons/PlayerIcon';
 import { EnemyIcon } from '@/components/icons/EnemyIcon';
-import { BossIcon } from '@/components/icons/BossIcon';
+import { BossIcon1 } from '@/components/icons/BossIcon';
+import { BossIcon2 } from '@/components/icons/BossIcon2';
+import { BossIcon3 } from '@/components/icons/BossIcon3';
 import { HealthIcon } from '@/components/icons/HealthIcon';
 import { ShieldIcon } from '@/components/icons/ShieldIcon';
 import type { GameObject, PowerUp, Enemy } from '@/types';
@@ -53,6 +55,8 @@ const difficultySettings = {
   medium: { initialSpawnDelay: 100, minSpawnDelay: 50, maxSpawnDelay: 120, enemySpeed: 4 },
   hard: { initialSpawnDelay: 80, minSpawnDelay: 30, maxSpawnDelay: 100, enemySpeed: 5 },
 };
+
+const bossIcons = [BossIcon1, BossIcon2, BossIcon3];
 
 export default function AstroDefenderPage() {
   const [gameState, setGameState] = useState<GameState>('splash');
@@ -383,6 +387,8 @@ export default function AstroDefenderPage() {
       if(shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
     };
   }, [gameState, gameLoop]);
+  
+  const BossComponent = bossIcons[(bossLevel.current - 1) % bossIcons.length];
 
   return (
     <div className="flex flex-col items-center justify-center h-screen bg-background select-none">
@@ -456,7 +462,7 @@ export default function AstroDefenderPage() {
             </div>
             {boss && (
                 <div key={boss.id} style={{ position: 'absolute', left: boss.x, top: boss.y, width: boss.width, height: boss.height }}>
-                    <BossIcon />
+                    <BossComponent />
                     {boss.health !== undefined && boss.maxHealth !== undefined && (
                         <div className="absolute -top-6 w-full">
                            <Progress value={(boss.health / boss.maxHealth) * 100} className="h-2" />
