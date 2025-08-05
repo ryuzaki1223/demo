@@ -40,7 +40,7 @@ const ENEMY_SHOOT_DELAY = 1500;
 const BOSS_SHOOT_DELAY = 800;
 const POWERUP_SPAWN_DELAY = 10000;
 const MAX_PLAYER_HEALTH = 3;
-const BOSS_SPAWN_SCORE = 1000;
+const BOSS_SPAWN_INTERVAL = 100;
 const SHIELD_DURATION = 10000; // 10 seconds
 
 type GameState = 'menu' | 'playing' | 'gameOver';
@@ -72,7 +72,7 @@ export default function AstroDefenderPage() {
   const [highScores, setHighScores] = useState<HighScore[]>([]);
   const [isLoading, setIsLoading] = useState({ scores: false, ai: false });
   const [boss, setBoss] = useState<Enemy | null>(null);
-  const bossHasSpawned = useRef(false);
+  const bossLevel = useRef(1);
   
   // AI Difficulty state
   const [enemySpawnDelay, setEnemySpawnDelay] = useState(difficultySettings.medium.initialSpawnDelay);
@@ -98,7 +98,7 @@ export default function AstroDefenderPage() {
     setEnemyBullets([]);
     setPowerUps([]);
     setBoss(null);
-    bossHasSpawned.current = false;
+    bossLevel.current = 1;
     setEnemySpawnDelay(difficultySettings[difficulty].initialSpawnDelay);
     lastPlayerShotTime.current = 0;
     lastEnemySpawnTime.current = 0;
@@ -168,7 +168,7 @@ export default function AstroDefenderPage() {
     });
 
     // Player Shooting
-    if (keysPressed.current['mouse2'] && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
+    if (keysPressed.current['mouse0'] && Date.now() - lastPlayerShotTime.current > PLAYER_SHOOT_DELAY) {
       lastPlayerShotTime.current = Date.now();
       setBullets(b => [...b, { id: Date.now(), x: playerPos.x + PLAYER_WIDTH / 2 - 2.5, y: playerPos.y, width: 5, height: 20 }]);
     }
@@ -180,18 +180,18 @@ export default function AstroDefenderPage() {
         setEnemies(e => [...e, { id: Date.now(), x: Math.random() * (GAME_WIDTH - ENEMY_WIDTH), y: yPos, width: ENEMY_WIDTH, height: ENEMY_HEIGHT, type: 'asteroid' }]);
     }
      // Boss Spawning
-    if (!boss && !bossHasSpawned.current && score >= BOSS_SPAWN_SCORE) {
-        bossHasSpawned.current = true;
+    if (!boss && score > 0 && score >= bossLevel.current * BOSS_SPAWN_INTERVAL) {
         setEnemies([]); // Clear regular enemies
         setPlayerPos({ x: GAME_WIDTH / 2 - PLAYER_WIDTH / 2, y: GAME_HEIGHT - 70 });
+        const bossHealth = (3 * MAX_PLAYER_HEALTH) * bossLevel.current;
         setBoss({
             id: Date.now(),
             x: GAME_WIDTH / 2 - BOSS_WIDTH / 2,
             y: -BOSS_HEIGHT,
             width: BOSS_WIDTH,
             height: BOSS_HEIGHT,
-            health: 3 * MAX_PLAYER_HEALTH,
-            maxHealth: 3 * MAX_PLAYER_HEALTH,
+            health: bossHealth,
+            maxHealth: bossHealth,
             type: 'boss',
         });
     }
@@ -273,6 +273,7 @@ export default function AstroDefenderPage() {
                     const newHealth = (b.health || 0) - 1;
                     if (newHealth <= 0) {
                         setScore(s => s + 100); // Boss kill bonus
+                        bossLevel.current += 1; // Upgrade for next boss
                         return null; // Boss defeated
                     }
                     return { ...b, health: newHealth };
@@ -344,24 +345,21 @@ export default function AstroDefenderPage() {
     window.addEventListener('keyup', handleKeyUp);
     
     const handleMouseDown = (e: MouseEvent) => {
-      if (e.button === 2) {
-        e.preventDefault();
-        keysPressed.current['mouse2'] = true;
+      if (e.button === 0) { // left click
+        keysPressed.current['mouse0'] = true;
       }
     };
     const handleMouseUp = (e: MouseEvent) => {
-      if (e.button === 2) {
-        keysPressed.current['mouse2'] = false;
+      if (e.button === 0) { // left click
+        keysPressed.current['mouse0'] = false;
       }
     };
-    const handleContextMenu = (e: MouseEvent) => e.preventDefault();
     
     // We only want mouse events on the game container itself
     const gameContainer = document.getElementById('game-container');
     if (gameContainer) {
       gameContainer.addEventListener('mousedown', handleMouseDown);
       gameContainer.addEventListener('mouseup', handleMouseUp);
-      gameContainer.addEventListener('contextmenu', handleContextMenu);
     }
 
 
@@ -375,7 +373,6 @@ export default function AstroDefenderPage() {
       if (gameContainer) {
         gameContainer.removeEventListener('mousedown', handleMouseDown);
         gameContainer.removeEventListener('mouseup', handleMouseUp);
-        gameContainer.removeEventListener('contextmenu', handleContextMenu);
       }
       if (gameLoopRef.current) {
         cancelAnimationFrame(gameLoopRef.current);
@@ -396,9 +393,9 @@ export default function AstroDefenderPage() {
           >
             <h1 className="text-6xl font-bold font-headline text-primary-foreground mb-2">CK Fighter</h1>
             <p className="text-muted-foreground mb-4 max-w-sm">
-              Use <kbd>Arrow Keys</kbd> to move. <kbd>Right-click</kbd> to shoot.
+              Use <kbd>Arrow Keys</kbd> to move. <kbd>Left-click</kbd> to shoot.
               <br />
-              Survive the asteroid field and defeat the boss that appears at 1000 points!
+              Survive the asteroid field and defeat the boss that appears every 100 points!
             </p>
             
             <div className="flex flex-col gap-4 mb-6">
@@ -484,3 +481,5 @@ export default function AstroDefenderPage() {
     </div>
   );
 }
+
+    
