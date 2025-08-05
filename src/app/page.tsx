@@ -257,7 +257,7 @@ export default function AstroDefenderPage() {
           return collision;
         });
         if (hit) {
-          setScore(s => s + 1);
+          setScore(s => s + 2);
         }
         return !hit;
       });
@@ -431,8 +431,8 @@ export default function AstroDefenderPage() {
             </div>
             <div className="flex gap-4">
               <Button size="lg" onClick={resetGame}>Start Mission</Button>
-              <Link href="/high-scores" passHref>
-                <Button size="lg" variant="secondary">High Scores</Button>
+              <Link href="/instructions" passHref>
+                <Button size="lg" variant="secondary">Instructions</Button>
               </Link>
             </div>
           </motion.div>
