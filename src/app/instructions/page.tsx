@@ -1,103 +1,25 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { getHighScores, HighScore } from '@/lib/firebase';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Mouse, Move, Zap, Shield, Heart } from 'lucide-react';
+import { Mouse, Move, Zap, Shield, Heart } from 'lucide-react';
 
-type Difficulty = 'easy' | 'medium' | 'hard';
 
 export default function WelcomePage() {
-  const [scores, setScores] = useState<Record<Difficulty, HighScore[]>>({
-    easy: [],
-    medium: [],
-    hard: [],
-  });
-  const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    const fetchScores = async () => {
-      setIsLoading(true);
-      try {
-        const [easyScores, mediumScores, hardScores] = await Promise.all([
-          getHighScores('easy'),
-          getHighScores('medium'),
-          getHighScores('hard'),
-        ]);
-        setScores({
-          easy: easyScores,
-          medium: mediumScores,
-          hard: hardScores,
-        });
-      } catch (error) {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: 'Could not fetch high scores.',
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchScores();
-  }, [toast]);
-
-  const renderScoreTable = (difficulty: Difficulty) => {
-    if (isLoading) {
-      return (
-        <div className="flex justify-center items-center h-48">
-          <Loader2 className="animate-spin" size={32} />
-        </div>
-      );
-    }
-    if (scores[difficulty].length === 0) {
-        return <p className="text-muted-foreground text-center py-8">No scores recorded for this difficulty yet.</p>
-    }
-    return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[80px] text-center">Rank</TableHead>
-            <TableHead>Player</TableHead>
-            <TableHead className="text-right">Score</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {scores[difficulty].map((hs, index) => (
-            <TableRow key={hs.id}>
-              <TableCell className="font-medium text-center">{index + 1}</TableCell>
-              <TableCell>{hs.name}</TableCell>
-              <TableCell className="text-right">{hs.score}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    );
-  }
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
       <Card className="w-full max-w-2xl mt-8">
         <CardHeader className="text-center">
-          <CardTitle className="text-4xl font-bold font-headline">Instructions & High Scores</CardTitle>
+          <CardTitle className="text-4xl font-bold font-headline">Instructions</CardTitle>
           <CardDescription>Everything you need to know to become a Project K-30 ace!</CardDescription>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="instructions" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="instructions">How to Play</TabsTrigger>
-              <TabsTrigger value="easy">Easy Scores</TabsTrigger>
-              <TabsTrigger value="medium">Medium Scores</TabsTrigger>
-              <TabsTrigger value="hard">Hard Scores</TabsTrigger>
-            </TabsList>
-            <TabsContent value="instructions" className="mt-4 p-4 border rounded-md">
+            <div className="mt-4 p-4 border rounded-md">
                 <h3 className="text-xl font-bold mb-4">Objective</h3>
                 <p className="text-muted-foreground mb-6">Survive the asteroid field for as long as possible, destroy enemies, and defeat the powerful bosses that appear at every 100 points to achieve the highest score!</p>
                 
@@ -118,12 +40,7 @@ export default function WelcomePage() {
                     <li className="flex items-center gap-3"><Zap className="text-yellow-400"/> A powerful boss will appear every 100 points.</li>
                      <li className="flex items-center gap-3"><Zap className="text-yellow-400"/> Each boss is stronger than the last. Defeat it to earn a massive score bonus!</li>
                 </ul>
-
-            </TabsContent>
-            <TabsContent value="easy">{renderScoreTable('easy')}</TabsContent>
-            <TabsContent value="medium">{renderScoreTable('medium')}</TabsContent>
-            <TabsContent value="hard">{renderScoreTable('hard')}</TabsContent>
-          </Tabs>
+            </div>
         </CardContent>
       </Card>
       <Link href="/game" passHref className="mt-6">
@@ -132,7 +49,3 @@ export default function WelcomePage() {
     </div>
   );
 }
-
-    
-
-    

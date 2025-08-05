@@ -16,7 +16,7 @@ import { BossIcon3 } from '@/components/icons/BossIcon3';
 import { HealthIcon } from '@/components/icons/HealthIcon';
 import { ShieldIcon } from '@/components/icons/ShieldIcon';
 import type { GameObject, PowerUp, Enemy } from '@/types';
-import { signIn, saveScore, getHighScores, HighScore } from '@/lib/firebase';
+import { signIn, saveScore } from '@/lib/firebase';
 import { adjustDifficulty } from '@/ai/flows/dynamic-difficulty-tuning';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
@@ -83,8 +83,7 @@ export default function AstroDefenderPage() {
   const [bullets, setBullets] = useState<GameObject[]>([]);
   const [enemyBullets, setEnemyBullets] = useState<GameObject[]>([]);
   const [powerUps, setPowerUps] = useState<PowerUp[]>([]);
-  const [highScores, setHighScores] = useState<HighScore[]>([]);
-  const [isLoading, setIsLoading] = useState({ scores: false, ai: false });
+  const [isLoading, setIsLoading] = useState({ ai: false });
   const [boss, setBoss] = useState<Enemy | null>(null);
   const [showBossWarning, setShowBossWarning] = useState(false);
   const bossLevel = useRef(1);
@@ -157,12 +156,7 @@ export default function AstroDefenderPage() {
        saveScore(userId, score, difficulty);
     }
    
-    setIsLoading({ scores: true, ai: true });
-    
-    getHighScores(difficulty)
-      .then(setHighScores)
-      .catch(() =>  toast({ variant: "destructive", title: "Error", description: "Could not fetch high scores." }))
-      .finally(() => setIsLoading(prev => ({ ...prev, scores: false })));
+    setIsLoading({ ai: true });
       
     const { minSpawnDelay, maxSpawnDelay } = difficultySettings[difficulty];
     adjustDifficulty({ playerScore: score, enemySpawnDelay, playerHealth, minSpawnDelay, maxSpawnDelay })
@@ -171,7 +165,7 @@ export default function AstroDefenderPage() {
         setDifficultyExplanation(res.explanation);
       })
       .catch(() => toast({ variant: "destructive", title: "Error", description: "AI difficulty tuner failed." }))
-      .finally(() => setIsLoading(prev => ({ ...prev, ai: false })));
+      .finally(() => setIsLoading({ ai: false }));
 
   }, [userId, score, enemySpawnDelay, playerHealth, toast, difficulty]);
 
@@ -534,8 +528,7 @@ export default function AstroDefenderPage() {
           {gameState === 'gameOver' && (
              <GameOverScreen
               score={score}
-              highScores={highScores}
-              isLoading={isLoading.scores || isLoading.ai}
+              isLoading={isLoading.ai}
               onRestart={resetGame}
               aiExplanation={difficultyExplanation}
               difficulty={difficulty}
@@ -546,7 +539,3 @@ export default function AstroDefenderPage() {
     </div>
   );
 }
-
-    
-
-    
